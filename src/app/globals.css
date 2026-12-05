@@ -174,3 +174,8 @@
 .mic-live {
   animation: mic-pulse 1s ease-in-out infinite;
 }
+
+input[type="range"] {
+  accent-color: #0f6e62;
+  width: 100%;
+}

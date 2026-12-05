@@ -40,19 +40,27 @@ export async function POST(request: Request) {
           const result =
             runtimeMode() === "live"
               ? await runLive(loaded.state, loaded.user, message, mode, now, inputSource)
-              : await runScripted(loaded.state, loaded.user, message, mode, now, async (step) => {
-                  controller.enqueue(
-                    encoder.encode(
-                      `${JSON.stringify({
-                        type: "step",
-                        tool: step.tool,
-                        summary: step.summary,
-                        token: sealState(step.state),
-                        view: presentDesk(step.state, loaded.user),
-                      })}\n`,
-                    ),
-                  );
-                });
+              : await runScripted(
+                  loaded.state,
+                  loaded.user,
+                  message,
+                  mode,
+                  now,
+                  async (step) => {
+                    controller.enqueue(
+                      encoder.encode(
+                        `${JSON.stringify({
+                          type: "step",
+                          tool: step.tool,
+                          summary: step.summary,
+                          token: sealState(step.state),
+                          view: presentDesk(step.state, loaded.user),
+                        })}\n`,
+                      ),
+                    );
+                  },
+                  inputSource,
+                );
           controller.enqueue(
             encoder.encode(
               `${JSON.stringify({

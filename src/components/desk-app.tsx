@@ -32,8 +32,12 @@ export function DeskApp() {
   const [nextStep, setNextStep] = useState("");
   const followed = useRef(false);
   const requestId = useRef(0);
+  const tokenRef = useRef<string | null>(null);
+  const epoch = useRef(0);
 
   const remember = useCallback((nextToken: string, nextView: DeskView) => {
+    epoch.current += 1;
+    tokenRef.current = nextToken;
     sessionStorage.setItem("iaas-token", nextToken);
     sessionStorage.setItem("iaas-user", nextView.me.id);
     setToken(nextToken);
@@ -43,6 +47,7 @@ export function DeskApp() {
   const load = useCallback(
     async (nextUser: string, nextToken: string | null, reset = false) => {
       const id = ++requestId.current;
+      const seen = epoch.current;
       const response = await fetch(reset ? "/api/demo/reset" : "/api/session", {
         method: reset ? "POST" : "GET",
         headers: {
@@ -51,7 +56,7 @@ export function DeskApp() {
         },
       });
       const data = (await response.json()) as { ok: boolean; error?: string; token?: string; view?: DeskView };
-      if (id !== requestId.current) return;
+      if (id !== requestId.current || seen !== epoch.current) return;
       if (!data.ok || !data.token || !data.view) {
         if (!reset) {
           await load(nextUser, null, true);
@@ -81,7 +86,8 @@ export function DeskApp() {
   }, [load]);
 
   async function runPrompt(text: string, inputSource: "voice" | "typed" = "typed") {
-    if (!token) return;
+    const currentToken = tokenRef.current;
+    if (!currentToken) return;
     setBusy(true);
     setError(null);
     if (mode === "chat" || inputSource === "voice") {
@@ -93,7 +99,7 @@ export function DeskApp() {
         headers: {
           "content-type": "application/json",
           "x-demo-user": userId,
-          "x-state-token": token,
+          "x-state-token": currentToken,
         },
         body: JSON.stringify({ prompt: text, mode, channel: "workspace", inputSource }),
       });
@@ -138,7 +144,8 @@ export function DeskApp() {
   }, [view, busy]);
 
   async function post(path: string, body?: unknown) {
-    if (!token) return;
+    const currentToken = tokenRef.current;
+    if (!currentToken) return;
     setBusy(true);
     setError(null);
     try {
@@ -147,7 +154,7 @@ export function DeskApp() {
         headers: {
           "content-type": "application/json",
           "x-demo-user": userId,
-          "x-state-token": token,
+          "x-state-token": currentToken,
         },
         body: JSON.stringify(body ?? {}),
       });
@@ -190,7 +197,7 @@ export function DeskApp() {
                 onClick={() => {
                   setUserId(user.id);
                   setNotice(null);
-                  void load(user.id, token);
+                  void load(user.id, tokenRef.current);
                 }}
               >
                 <span className="grid size-7 place-items-center rounded-full bg-[#0f6e62] text-[11px] font-semibold text-white">
@@ -256,7 +263,7 @@ export function DeskApp() {
               role="status"
               data-testid="agent-notice"
               className={
-                /over your|blocked|cannot|refus/i.test(notice)
+                isBlockNotice(notice)
                   ? "mb-3 rounded-2xl border border-[#e7b2a6] bg-[#fbe8e2] px-4 py-3 text-sm text-[#3d241e]"
                   : "mb-3 rounded-2xl bg-[#e7f3f0] px-4 py-3 text-sm text-[#143f38]"
               }
@@ -505,7 +512,7 @@ function DealCard({ view }: { view: DeskView }) {
           </div>
         ))}
         <div>
-          <dt className="text-muted-foreground">Margin</dt>
+          <dt className="text-muted-foreground">Margin at {percent(deal.discountPct)} applied</dt>
           <dd data-testid="lock-margin">{isRedacted(deal.marginPct) ? <LockChip /> : percent(deal.marginPct)}</dd>
         </div>
         <div>
@@ -542,7 +549,7 @@ function NotesCard({ view }: { view: DeskView }) {
 
 function PricingCard({ view, busy, onOffer10 }: { view: DeskView; busy: boolean; onOffer10: () => void }) {
   const pricing = view.pricing!;
-  const open = view.actions.some((action) => action.type === "discount" && (action.status === "pending" || action.status === "escalated"));
+  const open = view.actions.some((action) => action.type === "discount");
   return (
     <CardShell testId="card-pricing" source="Pricing service (headless, demo)" title="Quote options" status="done">
       <table className="w-full text-left text-sm">
@@ -581,8 +588,11 @@ function PricingCard({ view, busy, onOffer10 }: { view: DeskView; busy: boolean;
 
 function CaseCard({ view }: { view: DeskView }) {
   const item = view.approvalCase!;
+  const discount = view.actions.find((action) => action.type === "discount");
+  const status =
+    !discount || discount.status === "pending" || discount.status === "escalated" ? "needs approval" : discount.status;
   return (
-    <CardShell testId="card-case" source="Deal desk" title="Approval case" status="needs approval">
+    <CardShell testId="card-case" source="Deal desk" title="Approval case" status={status}>
       <p className="text-sm leading-relaxed">{item.summary}</p>
       <p className="mt-2 text-sm"><span className="text-muted-foreground">Rationale. </span>{item.rationale}</p>
       <p className="mt-2 text-sm"><span className="text-muted-foreground">Risk. </span>{item.risk}</p>
@@ -657,7 +667,14 @@ function DiscountCard({
           </Button>
         </div>
       )}
-      {!pending && <p className="mt-2 text-sm">Decision: {action.status}. The CRM has not been written by this card.</p>}
+      {!pending && (
+        <p className="mt-2 text-sm">
+          Decision: {action.status}.{" "}
+          {view.actions.some((item) => item.type === "crm_update" && item.status === "executed")
+            ? "The CRM update was written from the field diff."
+            : "The CRM has not been written yet."}
+        </p>
+      )}
     </CardShell>
   );
 }
@@ -693,7 +710,7 @@ function CrmCard({
           Approve CRM update
         </Button>
       )}
-      {action.status === "executed" && <p className="mt-3 text-sm text-[#1d6b45]">Written to Demo CRM · approved by Sam Rivera under manager approval by Dana Cole</p>}
+      {action.status === "executed" && <p className="mt-3 text-sm text-[#1d6b45]">{crmReceipt(view, action)}</p>}
     </CardShell>
   );
 }
@@ -777,32 +794,39 @@ function Approvals(props: {
 }
 
 function PermissionMap({ view }: { view: DeskView }) {
+  const cells = [
+    { role: "rep" as const, label: "Rep", value: (row: DeskView["permissionMap"][number]) => row.rep },
+    { role: "manager" as const, label: "Manager", value: (row: DeskView["permissionMap"][number]) => row.manager },
+    { role: "finance" as const, label: "Finance", value: (row: DeskView["permissionMap"][number]) => row.finance },
+  ];
   return (
     <section data-testid="permission-map" className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
       <h2 className="text-sm font-medium">Permission map</h2>
       <p className="mt-1 text-xs text-muted-foreground">{view.me.name} · limit {percent(view.me.discountLimitPct)}</p>
-      <table className="mt-3 w-full text-left text-[11px]">
-        <thead>
-          <tr className="text-muted-foreground">
-            <th className="py-1 pr-2 font-medium">Resource</th>
-            <th className={cn("px-1", view.me.role === "rep" && "text-[#0f6e62]")}>Rep</th>
-            <th className={cn("px-1", view.me.role === "manager" && "text-[#0f6e62]")}>Mgr</th>
-            <th className={cn("px-1", view.me.role === "finance" && "text-[#0f6e62]")}>Fin</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.permissionMap.map((row) => (
-            <tr key={row.resource} className={cn("border-t border-border/70", view.pulse && row.resource.startsWith("Discount") && "pulse-row")}>
-              <td className="py-1.5 pr-2">{row.resource}</td>
-              <td className={cn("px-1", view.me.role === "rep" && "bg-[#e7f3f0]")}>{row.rep}</td>
-              <td className={cn("px-1", view.me.role === "manager" && "bg-[#e7f3f0]")}>{row.manager}</td>
-              <td className={cn("px-1", view.me.role === "finance" && "bg-[#e7f3f0]")}>{row.finance}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="mt-3 space-y-2">
+        {view.permissionMap.map((row) => (
+          <li key={row.resource} className={cn("rounded-2xl border border-border/80 p-2", view.pulse && row.resource.startsWith("Discount") && "pulse-row")}>
+            <p className="text-xs font-medium">{row.resource}</p>
+            <dl className="mt-1 grid grid-cols-3 gap-1 text-[11px]">
+              {cells.map((cell) => (
+                <div key={cell.role} className={cn("rounded-lg px-1.5 py-1", view.me.role === cell.role && "bg-[#e7f3f0]")}>
+                  <dt className="text-muted-foreground">{cell.label}</dt>
+                  <dd>{cell.value(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
     </section>
   );
+}
+
+function crmReceipt(view: DeskView, action: DeskView["actions"][number]): string {
+  const parent = view.actions.find((item) => item.id === action.parentActionId);
+  const approver = view.users.find((user) => user.id === parent?.approval?.routedToUserId);
+  const kind = approver?.role === "finance" ? "finance" : "manager";
+  return `Written to Demo CRM · approved by ${view.me.name} under ${kind} approval by ${approver?.name ?? "the approver"}`;
 }
 
 function RecordDrawer({ view, onClose }: { view: DeskView; onClose: () => void }) {
@@ -885,6 +909,10 @@ function ChatPane({
       </form>
     </section>
   );
+}
+
+function isBlockNotice(notice: string): boolean {
+  return /over your \d|blocked by policy|cannot decide|requires a reason|was refused|above your/i.test(notice);
 }
 
 function Metric({ label, value }: { label: string; value: string }) {

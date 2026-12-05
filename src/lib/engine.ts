@@ -267,17 +267,22 @@ export function pricingOptions(state: DeskState, user: User, discounts = [10, 12
   };
 }
 
-export function buildCase(state: DeskState, user: User) {
+export function buildCase(state: DeskState, user: User, requestedPct = 12) {
   const rep = userByRole(state, "rep");
   const manager = userByRole(state, "manager");
-  const priced = pricingOptions(state, user, [12])?.rows[0];
+  const finance = userByRole(state, "finance");
+  const priced = pricingOptions(state, user, [requestedPct])?.rows[0];
+  const route =
+    requestedPct <= rep.discountLimitPct
+      ? `${rep.name}, inside the ${rep.discountLimitPct}% rep limit`
+      : requestedPct <= manager.discountLimitPct
+        ? `${manager.name}. It is over ${rep.name}'s ${rep.discountLimitPct}% limit and inside the ${manager.discountLimitPct}% manager limit`
+        : `${finance.name}. It is above the ${manager.discountLimitPct}% manager limit`;
   return {
-    summary:
-      "Tom Becker asked for 12% off Fleet Analytics in exchange for signing the 2-year term by Dec 18.",
-    rationale:
-      "The ask is tied to a 24-month commitment, with RouteIQ as the alternative. It is 2 points over Sam Rivera's authority and inside Dana Cole's 15% limit.",
-    risk: "Twelve percent would reset the reference price on this account. Margin and the floor price stay with Finance.",
-    recommendation: `Do not write anything yet. Route 12% (${formatMoney(priced?.acv ?? 0)} ACV / ${formatMoney(priced?.tcv ?? 0)} TCV) to ${manager.name}. ${rep.name} can still offer 10% within authority.`,
+    summary: `Tom Becker asked for ${requestedPct}% off Fleet Analytics in exchange for signing the 2-year term by Dec 18.`,
+    rationale: `The ask is tied to a 24-month commitment, with RouteIQ as the alternative. Route it to ${route}.`,
+    risk: "A discount below list resets the reference price on this account. Margin and the floor price stay with Finance.",
+    recommendation: `Do not write anything yet. ${requestedPct}% is ${formatMoney(priced?.acv ?? 0)} ACV and ${formatMoney(priced?.tcv ?? 0)} TCV. ${rep.name} can still offer 10% within authority.`,
     source: { adapterId: "deal-desk", displayName: "Deal desk", simulated: true },
   };
 }
@@ -365,10 +370,10 @@ export function readPricing(state: DeskState, user: User, now: string) {
   return { ok: true, status: 200, message: "Quoted the price book.", state: next, data };
 }
 
-export function readCase(state: DeskState, user: User, now: string) {
-  const data = buildCase(state, user);
+export function readCase(state: DeskState, user: User, now: string, requestedPct = 12) {
+  const data = buildCase(state, user, requestedPct);
   let next = reveal(state, "case");
-  next = noteTimeline(next, "build_approval_case", "Built the approval case for the 12% ask.", now);
+  next = noteTimeline(next, "build_approval_case", `Built the approval case for the ${requestedPct}% ask.`, now);
   return { ok: true, status: 200, message: "Built the case.", state: next, data };
 }
 
@@ -768,7 +773,8 @@ export function executeAction(
     next = touchMetric(next, { bump: "approvals" });
     if (changed) next = touchMetric(next, { bump: "edits" });
     next = maybeComplete(next, now);
-    const receipt = `Written to Demo CRM · approved by ${user.name} under manager approval by ${manager?.name ?? "Dana Cole"}`;
+    const kind = manager?.role === "finance" ? "finance" : "manager";
+    const receipt = `Written to Demo CRM · approved by ${user.name} under ${kind} approval by ${manager?.name ?? "the approver"}`;
     return { ok: true, status: 200, message: receipt, state: next, data: { receipt } };
   }
 

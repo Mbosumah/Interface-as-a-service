@@ -58,20 +58,35 @@ export async function runScripted(
     return { state: { ...state, lastMessage: text }, text };
   }
 
-  if (
-    wantsFollow ||
-    (state.actions.some(
-      (action) => action.type === "discount" && (action.status === "approved" || action.status === "countered"),
-    ) &&
-      wantsHandle)
-  ) {
+  const openDiscount = state.actions.find(
+    (action) => action.type === "discount" && (action.status === "pending" || action.status === "escalated"),
+  );
+  const decidedDiscount = [...state.actions]
+    .reverse()
+    .find((action) => action.type === "discount" && (action.status === "approved" || action.status === "countered"));
+  const crmDone = state.actions.some((action) => action.type === "crm_update" && action.status === "executed");
+  const emailDone = state.actions.some((action) => action.type === "email" && action.status === "executed");
+
+  if ((wantsHandle || wantsFollow) && openDiscount && !wantsFollow) {
+    const routedId = state.approvals.find((item) => item.actionId === openDiscount.id)?.routedToUserId;
+    const routed = state.users.find((item) => item.id === routedId);
+    const text = `${openDiscount.payload.pct}% is already with ${routed?.name ?? "the next approver"}. Nothing has been written. I cannot approve it.`;
+    return { state: { ...state, lastMessage: text }, text };
+  }
+
+  if ((wantsHandle || wantsFollow) && decidedDiscount && crmDone && emailDone) {
+    const text = `The discount is ${decidedDiscount.status}. The CRM update is written and the follow-up is queued in the Demo outbox, not sent. I still cannot approve a write myself.`;
+    return { state: { ...state, lastMessage: text }, text };
+  }
+
+  if (wantsFollow || (decidedDiscount && wantsHandle)) {
     const followed = followThrough(state, user, now);
     state = { ...followed.state, lastMessage: followed.message };
     await emit("propose_crm_update", followed.message);
     return { state, text: followed.message };
   }
 
-  if (!wantsHandle && !/\b(10|12|15)\s*%/.test(message) && !/acme/.test(lower)) {
+  if (!wantsHandle && !/\b(10|12|15|1[6-9]|2[0-5])\s*%/.test(message) && !/acme/.test(lower)) {
     const read = readOpportunity(state, user, now);
     state = read.state;
     const text = `${read.data?.account} · ${read.data?.name}. Ask me to handle today's discount request and I'll pull the call, the price book, and the approval case.`;
@@ -82,13 +97,12 @@ export async function runScripted(
   await emit("crm_get_opportunity", "Read the Acme opportunity from Demo CRM.");
   state = readNotes(state, user, now).state;
   await emit("notes_get_call", "Read today's call from Demo Notes.");
-  state = readPricing(state, user, now).state;
-  await emit("pricing_get_options", "Quoted 10%, 12%, and 15% from the price book.");
-  state = readCase(state, user, now).state;
-  await emit("build_approval_case", "Built the approval case.");
-
   const pctMatch = message.match(/(\d+(?:\.\d+)?)\s*%/);
   const pct = pctMatch ? Number(pctMatch[1]) : 12;
+  state = readPricing(state, user, now).state;
+  await emit("pricing_get_options", "Quoted 10%, 12%, and 15% from the price book.");
+  state = readCase(state, user, now, pct).state;
+  await emit("build_approval_case", `Built the approval case for ${pct}%.`);
   const proposed = proposeDiscount(
     state,
     user,

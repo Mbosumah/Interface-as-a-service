@@ -18,9 +18,12 @@ export function presentDesk(state: DeskState, user: User) {
   const revealed = new Set(state.revealed);
   const deal = revealed.has("deal") ? presentOpportunity(state, user) : null;
   const pricing = revealed.has("pricing") ? pricingOptions(state, user) : null;
-  const approvalCase = revealed.has("case") ? buildCase(state, user) : null;
-  const manager = state.users.find((item) => item.role === "manager");
   const openDiscount = [...state.actions].reverse().find((item) => item.type === "discount");
+  const requestedPct = Number(openDiscount?.payload.pct);
+  const approvalCase = revealed.has("case")
+    ? presentCase(state, user, Number.isFinite(requestedPct) ? requestedPct : 12, openDiscount)
+    : null;
+  const manager = state.users.find((item) => item.role === "manager");
   return {
     me: {
       id: user.id,
@@ -75,6 +78,34 @@ export function presentDesk(state: DeskState, user: User) {
     pulse: openDiscount?.status === "escalated",
     managerName: manager?.name ?? "Dana Cole",
   };
+}
+
+function presentCase(
+  state: DeskState,
+  user: User,
+  requestedPct: number,
+  discount: DeskState["actions"][number] | undefined,
+) {
+  const built = buildCase(state, user, requestedPct);
+  if (!discount) return built;
+  const approval = state.approvals.find((item) => item.actionId === discount.id);
+  const written = state.actions.some((item) => item.type === "crm_update" && item.status === "executed");
+  const queued = state.actions.some((item) => item.type === "email" && item.status === "executed");
+  if (written && queued) {
+    return {
+      ...built,
+      recommendation: "The CRM update is written and the follow-up is queued in the Demo outbox, not sent.",
+    };
+  }
+  if (discount.status === "approved" || discount.status === "countered" || discount.status === "rejected") {
+    const at =
+      approval?.decision === "countered" && approval.counterPct != null ? ` at ${approval.counterPct}%` : "";
+    return {
+      ...built,
+      recommendation: `Decision: ${discount.status}${at}. Nothing has been written yet.`,
+    };
+  }
+  return built;
 }
 
 export function findUser(state: DeskState, id: string | null): User | undefined {

@@ -159,6 +159,17 @@ describe("approval state machine", () => {
     });
   });
 
+  it("routes a 17% request to Lee Park", async () => {
+    const state = freshState();
+    const sam = userByRole(state, "rep");
+    const lee = userByRole(state, "finance");
+    const result = await runScripted(state, sam, "Request 17% off the Acme renewal", "visual", NOW);
+    expect(result.state.approvals[0]).toMatchObject({ routedToUserId: lee.id, requestedPct: 17 });
+    expect(result.text).toContain("Lee Park");
+    const dana = userByRole(result.state, "manager");
+    expect(decideDiscount(result.state, dana, result.state.actions[0]!.id, "approve", undefined, undefined, NOW).status).toBe(403);
+  });
+
   it("routes a request above 15% to Lee and blocks Dana", () => {
     const state = freshState();
     const sam = userByRole(state, "rep");

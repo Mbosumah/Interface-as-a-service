@@ -50,12 +50,19 @@ export function VoiceButton({
     setSupported(Boolean(recognitionCtor()));
   }, []);
 
-  function stop() {
+  function finish(submit: boolean) {
+    const text = transcriptRef.current.trim();
+    submitOnEnd.current = false;
+    const rec = recRef.current;
+    recRef.current = null;
+    listeningRef.current = false;
+    setListening(false);
     try {
-      recRef.current?.stop();
+      rec?.stop();
     } catch {
-      setListening(false);
+      /* already stopped */
     }
+    if (submit && text) onSubmit(text);
   }
 
   function start() {
@@ -88,12 +95,8 @@ export function VoiceButton({
       submitOnEnd.current = false;
     };
     rec.onend = () => {
-      recRef.current = null;
-      listeningRef.current = false;
-      setListening(false);
-      const text = transcriptRef.current.trim();
-      if (submitOnEnd.current && text) onSubmit(text);
-      submitOnEnd.current = false;
+      if (recRef.current !== rec) return;
+      finish(submitOnEnd.current);
     };
     recRef.current = rec;
     listeningRef.current = true;
@@ -141,8 +144,7 @@ export function VoiceButton({
         event.preventDefault();
         downAt.current = Date.now();
         if (listeningRef.current) {
-          submitOnEnd.current = true;
-          stop();
+          finish(true);
           return;
         }
         submitOnEnd.current = true;
@@ -150,10 +152,11 @@ export function VoiceButton({
       }}
       onPointerUp={() => {
         if (!listeningRef.current) return;
-        if (Date.now() - downAt.current >= 350) stop();
+        const held = Date.now() - downAt.current >= 350;
+        if (held && transcriptRef.current.trim()) finish(true);
       }}
       onPointerCancel={() => {
-        if (listeningRef.current) stop();
+        if (listeningRef.current) finish(false);
       }}
     >
       <Mic className="size-4" />

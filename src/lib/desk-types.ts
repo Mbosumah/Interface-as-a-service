@@ -65,6 +65,7 @@ export type DeskView = {
     payload: Record<string, unknown>;
     before: Record<string, unknown> | null;
     proposerId: string;
+    parentActionId: string | null;
     approval: {
       id: string;
       requestedPct: number;
