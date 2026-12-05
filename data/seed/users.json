@@ -1,0 +1,26 @@
+[
+  {
+    "id": "user-sam",
+    "name": "Sam Rivera",
+    "role": "rep",
+    "title": "Account Executive",
+    "discountLimitPct": 10,
+    "managerId": "user-dana"
+  },
+  {
+    "id": "user-dana",
+    "name": "Dana Cole",
+    "role": "manager",
+    "title": "Sales Manager",
+    "discountLimitPct": 15,
+    "managerId": "user-lee"
+  },
+  {
+    "id": "user-lee",
+    "name": "Lee Park",
+    "role": "finance",
+    "title": "Finance / Deal Desk",
+    "discountLimitPct": 25,
+    "managerId": null
+  }
+]

@@ -4,12 +4,12 @@
  * not used. If a configured id disappears, resolveModels swaps to the first
  * current candidate that is listed.
  */
-export const DEFAULT_MODEL = "anthropic/claude-sonnet-4.6";
-export const FALLBACK_MODEL = "anthropic/claude-haiku-4.5";
+export const DEFAULT_MODEL = "anthropic/claude-sonnet-4.5";
+export const FALLBACK_MODEL = "openai/gpt-4.1-mini";
 
 const PRIMARY_CANDIDATES = [
   DEFAULT_MODEL,
-  "anthropic/claude-sonnet-4.5",
+  "anthropic/claude-sonnet-4.6",
   "anthropic/claude-sonnet-5",
   "openai/gpt-5.4",
   "openai/gpt-4.1",
@@ -17,9 +17,8 @@ const PRIMARY_CANDIDATES = [
 
 const FALLBACK_CANDIDATES = [
   FALLBACK_MODEL,
-  "anthropic/claude-haiku-5.5",
-  "openai/gpt-4.1-mini",
   "openai/gpt-4o-mini",
+  "anthropic/claude-haiku-4.5",
   "google/gemini-2.5-flash-lite",
   "google/gemini-3.5-flash",
 ];
@@ -49,8 +48,9 @@ export function pickAvailable(
 }
 
 export function runtimeMode(): "scripted" | "live" {
-  if (process.env.DEMO_MODE === "scripted") return "scripted";
-  if (process.env.DEMO_MODE === "live") return "live";
+  const flag = process.env.DEMO_MODE;
+  if (flag === "scripted") return "scripted";
+  if (flag === "live") return "live";
   return process.env.OPENROUTER_API_KEY ? "live" : "scripted";
 }
 

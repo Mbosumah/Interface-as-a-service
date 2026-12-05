@@ -1,0 +1,36 @@
+[
+  {
+    "id": "note-acme",
+    "opportunityId": "opp-acme",
+    "date": "2026-12-04",
+    "endedAt": "2:32 PM",
+    "summary": "CFO Tom Becker asked for 12% off in exchange for signing the 2-year Fleet Analytics renewal by Dec 18. Priya Shah, VP Ops, is the champion. RouteIQ is the competitor.",
+    "transcriptExcerpt": [
+      "Tom Becker: We'll sign the two-year term by December 18 if you can do 12% off.",
+      "Priya Shah: The security questionnaire is due December 11, and the next working session is December 16.",
+      "Sam Rivera: Twelve percent is above what I can approve. I'll take it to Dana."
+    ],
+    "asks": [
+      {
+        "type": "discount",
+        "pct": 12,
+        "condition": "Sign the 2-year term by Dec 18"
+      }
+    ],
+    "dates": [
+      { "label": "Security questionnaire", "date": "2026-12-11" },
+      { "label": "Next meeting", "date": "2026-12-16" },
+      { "label": "Signature deadline", "date": "2026-12-18" }
+    ]
+  },
+  {
+    "id": "note-northwind",
+    "opportunityId": "opp-northwind",
+    "date": "2026-11-18",
+    "endedAt": "11:05 AM",
+    "summary": "Helen Cho asked for a one-year proposal. No discount was requested.",
+    "transcriptExcerpt": ["Helen Cho: Send the one-year proposal. We're not ready to talk term discounts."],
+    "asks": [],
+    "dates": [{ "label": "Proposal review", "date": "2026-12-09" }]
+  }
+]

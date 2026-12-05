@@ -1,0 +1,17 @@
+[
+  {
+    "id": "acct-acme",
+    "name": "Acme Logistics",
+    "industry": "Transportation"
+  },
+  {
+    "id": "acct-northwind",
+    "name": "Northwind Freight",
+    "industry": "Freight"
+  },
+  {
+    "id": "acct-bluefin",
+    "name": "Bluefin Cold Chain",
+    "industry": "Cold chain"
+  }
+]

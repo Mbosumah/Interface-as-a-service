@@ -1,5 +1,5 @@
-import { MetricsPage } from "@/components/metrics-page";
+import { MetricsBoard } from "@/components/metrics-board";
 
 export default function Page() {
-  return <MetricsPage />;
+  return <MetricsBoard />;
 }

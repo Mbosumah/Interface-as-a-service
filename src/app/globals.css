@@ -146,3 +146,31 @@
     oklch(0.45 0.02 65 / 0.07) 6px
   );
 }
+
+@keyframes pulse-cell {
+  0%,
+  100% {
+    background: transparent;
+  }
+  50% {
+    background: #fbe8e2;
+  }
+}
+
+.pulse-row {
+  animation: pulse-cell 1.2s ease-in-out 3;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(15 110 98 / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgb(15 110 98 / 0);
+  }
+}
+
+.mic-live {
+  animation: mic-pulse 1s ease-in-out infinite;
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "opp-acme",
+    "accountId": "acct-acme",
+    "name": "Fleet Analytics 2-Year Renewal",
+    "stage": "Negotiation",
+    "termMonths": 24,
+    "seats": 200,
+    "closeDate": "2026-12-18",
+    "ownerId": "user-sam",
+    "competitor": "RouteIQ",
+    "productId": "fleet-analytics",
+    "floorPct": 15,
+    "nextStep": "Security questionnaire due Dec 11",
+    "discountPct": 0
+  },
+  {
+    "id": "opp-northwind",
+    "accountId": "acct-northwind",
+    "name": "Fleet Analytics expansion",
+    "stage": "Proposal",
+    "termMonths": 12,
+    "seats": 80,
+    "closeDate": "2027-02-12",
+    "ownerId": "user-sam",
+    "competitor": "RouteIQ",
+    "productId": "fleet-analytics",
+    "floorPct": 15,
+    "nextStep": "Proposal review",
+    "discountPct": 0
+  },
+  {
+    "id": "opp-bluefin",
+    "accountId": "acct-bluefin",
+    "name": "Cold-chain pilot",
+    "stage": "Discovery",
+    "termMonths": 12,
+    "seats": 40,
+    "closeDate": "2027-03-30",
+    "ownerId": "user-sam",
+    "competitor": "RouteIQ",
+    "productId": "fleet-analytics",
+    "floorPct": 15,
+    "nextStep": "Discovery recap",
+    "discountPct": 0
+  }
+]

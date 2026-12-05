@@ -1,5 +1,5 @@
-import { Workspace } from "@/components/workspace";
+import { DeskApp } from "@/components/desk-app";
 
 export default function Home() {
-  return <Workspace />;
+  return <DeskApp />;
 }
