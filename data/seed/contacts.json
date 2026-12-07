@@ -1,0 +1,34 @@
+[
+  {
+    "id": "contact-tom",
+    "accountId": "acct-acme",
+    "name": "Tom Becker",
+    "title": "CFO",
+    "role": "economic buyer",
+    "email": "tom.becker@acmelogistics.example"
+  },
+  {
+    "id": "contact-priya",
+    "accountId": "acct-acme",
+    "name": "Priya Shah",
+    "title": "VP Operations",
+    "role": "champion",
+    "email": "priya.shah@acmelogistics.example"
+  },
+  {
+    "id": "contact-northwind",
+    "accountId": "acct-northwind",
+    "name": "Helen Cho",
+    "title": "VP Finance",
+    "role": "economic buyer",
+    "email": "helen.cho@northwind.example"
+  },
+  {
+    "id": "contact-bluefin",
+    "accountId": "acct-bluefin",
+    "name": "Marco Diaz",
+    "title": "Director of Ops",
+    "role": "champion",
+    "email": "marco.diaz@bluefin.example"
+  }
+]
