@@ -23,7 +23,7 @@ export function IaasFrame() {
           {iaas.view === "access" ? <AccessView /> : null}
           {iaas.view === "inbox" ? <InboxView /> : null}
         </div>
-        <div style={{ marginTop: 48, textAlign: "center", fontSize: 12, color: C.ink3 }}>Mockup · all names, numbers and times are demo data</div>
+        <div style={{ marginTop: 48, textAlign: "center", fontSize: 12, color: C.ink3 }}>Demo · names, numbers and times are sample data</div>
       </div>
     </div>
   );

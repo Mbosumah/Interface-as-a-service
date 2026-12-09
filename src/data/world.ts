@@ -241,7 +241,7 @@ export const ONBOARDING: Scenario = {
     id: "sfdc", at: 5.2, tool: "salesforce", kind: "approve", title: "Request Salesforce access from Marcus Webb",
     body: "Salesforce AE seats need her manager’s approval. Okta, Google and Slack are already set up for Priya.",
     say: "Send the Salesforce access request for Priya Shah to her manager, Marcus Webb? Say approve, or decline.", bubble: "Seat request ready, needs your OK", waitText: "Needs your OK to request Salesforce access",
-    details: ["Role: Account Executive · profile: AE, own pipeline only", "Policy: new CRM seats need manager approval", "Routes to: Marcus Webb, Sales Manager"], options: approveOpts,
+    details: ["Role: Account Executive · profile: AE, own pipeline only", "Policy: new CRM seats need manager approval", "Routes to: Marcus Webb, Sales Manager"], options: [{ v: "approve", label: "Send request to Marcus Webb" }, { v: "edit", label: "Edit request" }],
   }],
   lanes: ["people", "workday", "okta", "google", "slack", "salesforce", "itagent", "servicenow", "calendar", "marcus"],
   holds: {
@@ -393,7 +393,7 @@ export const MARKETING: Scenario = {
     id: "review", at: 7.4, tool: "hubspot", kind: "approve", title: "Submit to Brand and Legal review",
     body: "Nothing is sent or scheduled until both reviews approve. The email, the LinkedIn post and every claim go to review first.",
     say: "Submit the email, the LinkedIn post and the claims to Brand and Legal review? Nothing is sent until both approve. Say approve, or decline.", bubble: "Drafts ready, needs your OK", waitText: "Needs your OK to submit for review",
-    details: ["Email: 3 subject lines · LinkedIn: 1 post", "Reviews: Brand (tone) and Legal (claims)", "Nothing is scheduled or sent before both approve"], options: approveOpts,
+    details: ["Email: 3 subject lines · LinkedIn: 1 post", "Reviews: Brand (tone) and Legal (claims)", "Nothing is scheduled or sent before both approve"], options: [{ v: "approve", label: "Submit to Brand and Legal" }, { v: "edit", label: "Edit request" }],
   }],
   lanes: ["hubspot", "linkedin", "netsuite", "asana", "brand", "legal"],
   holds: {
@@ -459,7 +459,7 @@ export const PROJECT: Scenario = {
     id: "move", at: 7.6, tool: "jira", kind: "approve", title: "Ask the sponsor to move launch to Mar 2",
     body: "Moving the Atlas launch date needs the project sponsor’s approval. Jira won’t change the date until Rae Mitchell approves.",
     say: "Request moving the Atlas launch date from February 16 to March 2? It needs approval from the project sponsor, Rae Mitchell. Say approve, or decline.", bubble: "Date change ready, needs your OK", waitText: "Needs your OK to request the date change",
-    details: ["Launch: Feb 16 → Mar 2 (2 weeks)", "Reason: 3 late tickets, 1 overloaded engineer", "Approver: Rae Mitchell, project sponsor"], options: approveOpts,
+    details: ["Launch: Feb 16 → Mar 2 (2 weeks)", "Reason: 3 late tickets, 1 overloaded engineer", "Approver: Rae Mitchell, project sponsor"], options: [{ v: "approve", label: "Send request to Rae Mitchell" }, { v: "edit", label: "Edit request" }],
   }],
   lanes: ["jira", "calendar", "workday", "docs", "slack", "sponsor"],
   holds: { sponsor: { label: "Waiting on Rae Mitchell", bubble: "Approve launch date change", kind: "person", from: 8.6, gate: "move" } },
@@ -517,7 +517,7 @@ export const PREP: Scenario = {
   gates: [{
     id: "send", at: 6.0, tool: "gmail", kind: "approve", title: "Send the follow-up to Tom and Priya",
     body: "Gmail drafted a follow-up. Sending needs your OK.", say: "Send the follow-up email to Tom and Priya? Say approve, or decline.", bubble: "Draft ready, needs your OK", waitText: "Gmail needs your OK to send",
-    draft: PREP_DRAFT, options: approveOpts,
+    draft: PREP_DRAFT, options: [{ v: "approve", label: "Send the follow-up" }, { v: "edit", label: "Edit draft" }],
   }],
   lanes: ["calendar", "gmail", "salesforce", "docs", "slack"], holds: {},
   share: { calendar: { sec: 1.2, pct: 16, cost: 0.01, manual: 3 }, gmail: { sec: 3.2, pct: 42, cost: 0.06, manual: 10 }, salesforce: { sec: 1.2, pct: 16, cost: 0.02, manual: 4 }, docs: { sec: 1.2, pct: 16, cost: 0.04, manual: 6 }, slack: { sec: 0.8, pct: 10, cost: 0.01, manual: 2 } },
@@ -581,7 +581,7 @@ export const PTO: Scenario = {
   ],
   gates: [
     { id: "dates", at: 1.4, tool: "calendar", kind: "dates", title: "Confirm your dates", body: FLAG_TEXT, say: "July 4th falls on a Sunday, so Monday the 5th is already a company holiday. Take Tuesday July 6 through Friday July 9, four PTO days? Say approve to use those dates.", bubble: "Dates need your OK", waitText: "Needs you to confirm the dates", options: [{ v: "A", label: "Use Jul 6–9" }, { v: "B", label: "Pick different days" }] },
-    { id: "schedule", at: 6.2, tool: "gmail", kind: "approve", title: "Schedule your auto-reply", body: "Gmail drafted an out-of-office reply. Scheduling needs your OK.", say: "Schedule your out-of-office auto-reply to turn on Friday July 2 at 5 PM? Say approve, or decline.", bubble: "Auto-reply ready, needs your OK", waitText: "Gmail needs your OK to schedule", draft: oooText(WIN_A), options: approveOpts },
+    { id: "schedule", at: 6.2, tool: "gmail", kind: "approve", title: "Schedule your auto-reply", body: "Gmail drafted an out-of-office reply. Scheduling needs your OK.", say: "Schedule your out-of-office auto-reply to turn on Friday July 2 at 5 PM? Say approve, or decline.", bubble: "Auto-reply ready, needs your OK", waitText: "Gmail needs your OK to schedule", draft: oooText(WIN_A), options: [{ v: "approve", label: "Schedule auto-reply" }, { v: "edit", label: "Edit draft" }] },
   ],
   lanes: ["calendar", "workday", "gmail", "slack", "dana"],
   holds: {

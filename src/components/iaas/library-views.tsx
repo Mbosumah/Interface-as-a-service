@@ -73,7 +73,7 @@ export function AgentsView() {
               <div style={{ ...eyebrow, marginTop: 6 }}>{card.team}</div>
             </div>
             <div style={{ fontSize: 13.5, color: C.ink2, lineHeight: 1.45 }}>{card.line}</div>
-            <div style={{ marginTop: 6, paddingTop: 14, borderTop: `1px solid ${C.hair2}` }}>
+            <div style={{ marginTop: 8, paddingTop: 14, borderTop: `1px solid ${C.hair}` }}>
               <Stack keys={card.tools} size={30} />
             </div>
           </div>
@@ -118,11 +118,11 @@ export function InsightsView() {
     ["Project management", "133", "38 hrs", "$2,700"],
     ["Finance", "91", "22 hrs", "$1,900"],
   ];
-  const stats: [string, string, string][] = [
-    ["1,284", "runs through IaaS", PASTELS[3].bg],
-    ["~$3,040/mo", "license savings", PASTELS[4].bg],
-    ["344 hrs", "estimated time saved", PASTELS[0].bg],
-    ["37", "blocked or denied actions", PASTELS[5].bg],
+  const stats: [string, string][] = [
+    ["1,284", "runs through IaaS"],
+    ["~$3,040/mo", "license savings"],
+    ["344 hrs", "estimated time saved"],
+    ["37", "blocked or denied actions"],
   ];
   return (
     <div data-testid="insights-page" style={{ display: "grid", gap: 16 }}>
@@ -133,7 +133,7 @@ export function InsightsView() {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
         {stats.map((metric) => (
-          <div key={metric[1]} style={{ ...cardS, padding: "16px 18px", borderRadius: 16, background: metric[2] }}>
+          <div key={metric[1]} style={{ ...cardS, padding: "16px 18px", borderRadius: 16, background: "#fff" }}>
             <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.5 }}>{metric[0]}</div>
             <div style={{ fontSize: 12.5, color: C.ink2 }}>{metric[1]}</div>
           </div>

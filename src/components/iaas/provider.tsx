@@ -140,6 +140,8 @@ type IaasValue = {
   discountAction: DeskAction | null;
   run: (id: ScId) => void;
   choose: (id: ScId, keep?: boolean) => void;
+  atHome: boolean;
+  goHome: () => void;
   decide: (gate: string, value: string) => void;
   startMic: () => void;
   stopSpeak: () => void;
@@ -167,6 +169,7 @@ export function IaasProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const view = viewFromPath(pathname);
   const [persona, setPersonaState] = useState<Persona>("sam");
+  const [atHome, setAtHome] = useState(true);
   const [scId, setScId] = useState<ScId>("discount");
   const [runs, setRuns] = useState<Record<ScId, RunState>>(blankRuns);
   const [query, setQuery] = useState(DISCOUNT.query);
@@ -236,6 +239,16 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     setTrayOpen(false);
   }, []);
 
+  const goHome = useCallback(() => {
+    setAtHome(true);
+    setWorkOpen(false);
+    setDetOpen(false);
+    setDrawer(false);
+    setDeskError("");
+    closeMenus();
+    if (pathname !== "/") router.push("/");
+  }, [closeMenus, pathname, router]);
+
   const applyLocal = useCallback((gate: string, value: string) => {
     const id = scIdRef.current;
     setApprovalListening(false);
@@ -248,6 +261,7 @@ export function IaasProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const runScenario = useCallback((id: ScId) => {
+    setAtHome(false);
     setPersonaState(SC_PERSONA[id]);
     setScId(id);
     setDetOpen(false);
@@ -281,6 +295,7 @@ export function IaasProvider({ children }: { children: ReactNode }) {
 
   const choose = useCallback(
     (id: ScId, keep?: boolean) => {
+      setAtHome(false);
       setDetOpen(false);
       setDrawer(false);
       if (!keep) setPersonaState(SC_PERSONA[id]);
@@ -721,6 +736,8 @@ export function IaasProvider({ children }: { children: ReactNode }) {
       discountAction,
       run,
       choose,
+      atHome,
+      goHome,
       decide,
       startMic,
       stopSpeak,
@@ -735,6 +752,7 @@ export function IaasProvider({ children }: { children: ReactNode }) {
       prog: started ? clamp01(rs.t / sc.T) : 0,
     };
   }, [
+    atHome,
     approvalListening,
     busy,
     caps,
@@ -750,6 +768,7 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     editing,
     finished,
     go,
+    goHome,
     heard,
     hoverLane,
     lastSpoken,

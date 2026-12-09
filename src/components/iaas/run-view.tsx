@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { C, SCENARIOS, activityLine, approveOpts, curStepOf, etaText, pendingOf, routeQuery, type ResRow, type ScId } from "@/data/world";
-import { Chevron, ClockIcon, DemoTag, LockIcon, Svg, Switch, btnPrimary, btnQuiet, cardS, linkBtn } from "@/components/iaas/bits";
+import { Chevron, ClockIcon, DemoTag, LockIcon, Switch, btnPrimary, btnQuiet, cardS, cardTitle, linkBtn } from "@/components/iaas/bits";
 import { Glyph as Logo } from "@/components/iaas/glyph";
 import { useIaas } from "@/components/iaas/provider";
 import { WorkView } from "@/components/iaas/work-view";
@@ -21,7 +21,8 @@ export function RunView() {
   const iaas = useIaas();
   const { sc, scId, runs, persona, fill, started, finished, prog, busy, deskError } = iaas;
   const rs = runs[scId];
-  const pending = pendingOf(sc, rs.t, rs.dec);
+  const viewing = started && !iaas.atHome;
+  const pending = viewing ? pendingOf(sc, rs.t, rs.dec) : undefined;
   const step = started ? curStepOf(sc, rs.t, rs.dec) : undefined;
   const savedThis = Boolean(iaas.saved[scId + rs.no]);
   const noteToDana = iaas.edits.danaNote || "";
@@ -79,7 +80,7 @@ export function RunView() {
 
   const gateCard = !pending ? null : pending.kind === "route" ? (
     <div data-testid="route-card" style={{ ...cardS, padding: 26, display: "grid", gap: 16, animation: "iaasRise .3s ease" }}>
-      <b style={{ fontSize: 19, letterSpacing: -0.3 }}>{pending.title}</b>
+      <b style={cardTitle}>{pending.title}</b>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         {termBox("You asked for", "15% · 1-yr", false)}
         {termBox("Deal Desk recommends", "12% · 2-yr", true)}
@@ -130,7 +131,7 @@ export function RunView() {
     </div>
   ) : pending.owner === "dana" && persona !== "dana" ? (
     <div data-testid="waiting-card" style={{ ...cardS, padding: 26, display: "grid", gap: 14, animation: "iaasRise .3s ease" }}>
-      <b style={{ fontSize: 19, letterSpacing: -0.3 }}>Waiting on Dana Cole</b>
+      <b style={cardTitle}>Waiting on Dana Cole</b>
       <div style={{ fontSize: 14, color: C.ink2 }}>{fill("You sent {{terms}}. Deal fields don’t change until she approves.")}</div>
       <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" style={btnQuiet} data-testid="see-dana" onClick={() => iaas.setPersona("dana")}>
@@ -151,7 +152,7 @@ export function RunView() {
         <DemoTag />
       </div>
       <div style={{ padding: 24, display: "grid", gap: 14 }}>
-        <b style={{ fontSize: 19, letterSpacing: -0.3 }}>{pending.title}</b>
+        <b style={cardTitle}>{pending.title}</b>
         <div style={{ fontSize: 14 }}>{fill(pending.body)}</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {(pending.options || approveOpts).map((option, index) => (
@@ -187,11 +188,23 @@ export function RunView() {
     </div>
   ) : (
     <div data-testid="gate-card" style={{ ...cardS, padding: 26, display: "grid", gap: 14, animation: "iaasRise .3s ease" }}>
-      <b style={{ fontSize: 19, letterSpacing: -0.3 }}>{pending.title}</b>
+      <b style={cardTitle}>{pending.title}</b>
       <div style={{ fontSize: 14, color: C.ink2 }}>{pending.body}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {(pending.options || approveOpts).map((option, index) => (
-          <button key={option.v} type="button" style={index === 0 ? btnPrimary : btnQuiet} onClick={() => iaas.decide(pending.id, option.v)}>
+          <button
+            key={option.v}
+            type="button"
+            style={index === 0 ? btnPrimary : btnQuiet}
+            onClick={() => {
+              if (option.v === "edit") {
+                iaas.setDetOpen(true);
+                if (pending.draft) iaas.setEditing(pending.id);
+                return;
+              }
+              iaas.decide(pending.id, option.v);
+            }}
+          >
             {option.label}
           </button>
         ))}
@@ -270,9 +283,9 @@ export function RunView() {
     );
   };
 
-  const resultCard = finished ? (
+  const resultCard = viewing && finished ? (
     <div data-testid="result-card" style={{ ...cardS, padding: 26, display: "grid", gap: 14, animation: "iaasRise .35s ease" }}>
-      <b style={{ fontSize: 19, letterSpacing: -0.3 }}>{result.headline}</b>
+      <b style={cardTitle}>{result.headline}</b>
       <div>
         {picked.map((index, order) => resRow(result.rows[index], index, order > 0))}
       </div>
@@ -339,14 +352,10 @@ export function RunView() {
 
   return (
     <div style={{ maxWidth: 880, margin: "0 auto", display: "grid", gap: 22 }}>
-      {!started ? (
+      {!viewing ? (
         <div style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center", padding: "28px 0 6px" }}>
-          <h1 style={{ margin: 0, fontSize: "clamp(30px, 3.6vw, 40px)", lineHeight: 1.15, letterSpacing: -0.8, fontWeight: 600, maxWidth: 720 }}>
-            Your company’s software just lost its head.
-          </h1>
-          <div style={{ fontSize: 17, color: C.ink2, maxWidth: 640 }}>
-            The interface for headless software. Ask once, agents work your tools, and you stay in charge.
-          </div>
+          <h1 className="iaas-hero-title">Your company’s software just lost its head.</h1>
+          <div className="iaas-hero-sub">The interface for headless software. Ask once, agents work your tools, and you stay in charge.</div>
         </div>
       ) : null}
       <div style={{ position: "relative" }}>
@@ -360,10 +369,10 @@ export function RunView() {
               aria-label={iaas.listening ? "Stop listening" : "Speak your request"}
               style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: iaas.listening ? C.blueTint : "transparent", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", animation: iaas.listening ? "iaasGlow 1.4s ease infinite" : "none" }}
             >
-              <Svg size={19} color={iaas.listening || iaas.voiceMode ? C.blue : C.ink2}>
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" />
-              </Svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ display: "block" }}>
+                <rect x="9" y="3" width="6" height="11" rx="3" stroke={iaas.listening || iaas.voiceMode ? C.blue : C.ink} strokeWidth="1.8" />
+                <path d="M6 11a6 6 0 0012 0M12 17v4M9 21h6" stroke={iaas.listening || iaas.voiceMode ? C.blue : C.ink} strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
             </button>
             <button type="button" onClick={iaas.toggleMicMenu} aria-label="Voice options" aria-expanded={iaas.micMenu} style={{ width: 18, height: 38, border: "none", background: "transparent", cursor: "pointer", padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
               <Chevron open={iaas.micMenu} />
@@ -402,7 +411,7 @@ export function RunView() {
         </button>
       </div>
       {voiceLine}
-      {started && !finished ? (
+      {viewing && !finished ? (
         <div style={{ padding: "0 8px", display: "grid", gap: 8 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <span style={{ flex: 1, minWidth: 180, fontSize: 13, color: C.ink2 }}>{pending ? "Paused" : step ? activityLine(sc, step, rs.t) : "Starting…"}</span>
@@ -418,7 +427,7 @@ export function RunView() {
       ) : null}
       {gateCard}
       {resultCard}
-      {started ? <WorkView /> : null}
+      {viewing ? <WorkView /> : null}
     </div>
   );
 }

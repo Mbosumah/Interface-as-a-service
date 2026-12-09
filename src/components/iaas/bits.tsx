@@ -17,6 +17,7 @@ export const btnPrimary: CSSProperties = { ...btnBase, background: C.blue, color
 export const btnQuiet: CSSProperties = { ...btnBase, background: "#fff", color: C.ink, border: `1px solid ${C.hair}` };
 export const btnSmall: CSSProperties = { ...btnQuiet, fontSize: 12.5, padding: "6px 12px" };
 export const cardS: CSSProperties = { background: "#fff", border: `1px solid ${C.hair}`, borderRadius: 20, boxShadow: "0 1px 2px rgba(22,24,29,0.03), 0 8px 24px rgba(22,24,29,0.04)" };
+export const cardTitle: CSSProperties = { fontFamily: "var(--font-serif), Georgia, 'Iowan Old Style', Palatino, serif", fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.25 };
 export const eyebrow: CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: C.ink3 };
 export const linkBtn: CSSProperties = {
   font: "inherit",

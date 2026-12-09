@@ -43,8 +43,8 @@ function NodeView({ n, state, bubble, chip, sel, onPick }: { n: NodeDef; state: 
   const ring = state === "working" || state === "needs" ? C.blue : state === "held" || state === "sched" || state === "notified" ? C.blueMid : "transparent";
   const badge =
     state === "done" ? (
-      <span style={{ background: C.ink, animation: "iaasPop .35s ease" }}>
-        <CheckIcon size={11} />
+      <span style={{ background: "#fff", border: `1px solid ${C.hair}`, display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", animation: "iaasPop .35s ease" }}>
+        <CheckIcon size={11} color={C.ink2} />
       </span>
     ) : state === "notified" ? (
       <span style={{ background: C.blue }}>
@@ -159,11 +159,11 @@ export function WorkView() {
               <div>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
                   {legendItem(<span style={{ width: 14, height: 14, borderRadius: 4, border: `1px solid ${C.hair}`, background: "#fff", display: "inline-block" }} />, "Tool")}
-                  {legendItem(<span style={{ width: 14, height: 14, borderRadius: 4, background: PASTELS[1].bg, display: "inline-block" }} />, "Team agent")}
+                  {legendItem(<span style={{ width: 14, height: 14, borderRadius: 4, border: `1.5px solid ${C.blue}`, background: "#fff", display: "inline-block", boxSizing: "border-box" }} />, "Team agent")}
                   {legendItem(<span style={{ width: 14, height: 14, borderRadius: "50%", background: PASTELS[2].bg, display: "inline-block" }} />, "Person")}
                   <span style={{ width: 1, height: 14, background: C.hair }} />
                   {legendItem(<span style={{ width: 10, height: 10, borderRadius: "50%", border: `2px solid ${C.blue}`, display: "inline-block" }} />, "Working")}
-                  {legendItem(<span style={{ width: 14, height: 14, borderRadius: "50%", background: C.ink, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><CheckIcon size={9} /></span>, "Done")}
+                  {legendItem(<span style={{ width: 14, height: 14, borderRadius: "50%", background: "#fff", border: `1px solid ${C.hair}`, display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}><CheckIcon size={9} color={C.ink2} /></span>, "Done")}
                   {legendItem(<span style={{ width: 14, height: 14, borderRadius: "50%", background: C.blue, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><ClockIcon size={9} /></span>, "Needs a person · Scheduled")}
                   {legendItem(<LockIcon size={12} />, "Blocked")}
                 </div>

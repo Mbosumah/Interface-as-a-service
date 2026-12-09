@@ -142,7 +142,7 @@ const LOGO_SRC: Record<string, string> = {
 };
 
 export function Glyph({ k, size, grey, initials }: { k: string; size: number; grey?: boolean; initials?: string }) {
-  const inner = Math.round(size * 0.72);
+  const inner = Math.round(size * 0.62);
   const tile: CSSProperties = {
     display: "inline-flex",
     alignItems: "center",
@@ -153,7 +153,7 @@ export function Glyph({ k, size, grey, initials }: { k: string; size: number; gr
     flex: "none",
     borderRadius: Math.round(size * 0.28),
     background: "#fff",
-    border: `1px solid ${C.hair}`,
+    border: "1px solid #D9DDE8",
     filter: grey ? "grayscale(1)" : "none",
     opacity: grey ? 0.5 : 1,
     overflow: "hidden",
@@ -163,7 +163,7 @@ export function Glyph({ k, size, grey, initials }: { k: string; size: number; gr
     const mark = Math.round(size * 0.56);
     const tone = pastelOf(k);
     return (
-      <span style={{ ...tile, background: tone.bg, border: `1px solid ${tone.bg}` }}>
+      <span style={tile}>
         <svg width={mark} height={mark} viewBox="0 0 24 24" fill="none" stroke={tone.fg} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           {icon || (
             <g>
@@ -182,6 +182,7 @@ export function Glyph({ k, size, grey, initials }: { k: string; size: number; gr
           ...tile,
           borderRadius: "50%",
           background: tone.bg,
+          border: `1px solid ${tone.bg}`,
           color: tone.fg,
           fontSize: Math.max(9, Math.round(size * (initials && initials.length > 2 ? 0.26 : 0.34))),
           fontWeight: 600,

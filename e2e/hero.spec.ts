@@ -14,6 +14,22 @@ test("discount request routes to Dana and comes back approved", async ({ page })
   await expect(page.getByTestId("dana-card")).toBeVisible();
   await page.getByTestId("approve-discount").click();
   await expect(page.getByTestId("result-card")).toContainText("Approved: 12% / 2-yr", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { name: /lost its head/i })).toBeVisible();
+  await page.getByTestId("user-menu").click();
+  await expect(page.getByTestId("user-menu-panel")).toContainText("Deal discount request");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /lost its head/i })).toBeVisible();
+});
+
+test("requester gates send the request instead of approving it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("chip-onboarding").click();
+  await page.getByTestId("run-request").click();
+  const card = page.getByTestId("gate-card");
+  await expect(card).toContainText("Send request to Marcus Webb", { timeout: 20_000 });
+  await expect(card.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Edit request" })).toBeVisible();
 });
 
 test("nav pages and the other scenarios are reachable", async ({ page }) => {

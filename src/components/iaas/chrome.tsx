@@ -49,7 +49,7 @@ export function Header() {
   );
   return (
     <header style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "space-between" }}>
-      <button type="button" onClick={() => { iaas.closeMenus(); iaas.go("run"); }} aria-label="Home" style={{ font: "inherit", display: "flex", alignItems: "center", gap: 10, background: "transparent", border: "none", padding: 0, cursor: "pointer", color: C.ink }}>
+      <button type="button" onClick={() => iaas.goHome()} aria-label="Home" style={{ font: "inherit", display: "flex", alignItems: "center", gap: 10, background: "transparent", border: "none", padding: 0, cursor: "pointer", color: C.ink }}>
         <Mark />
         <b style={{ fontSize: 15, letterSpacing: -0.2, fontWeight: 600 }}>Interface as a Service</b>
       </button>
