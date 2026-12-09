@@ -1,8 +1,12 @@
 # Interface as a Service
 
-A neutral visual layer over a deal desk. Agents do the work across Demo CRM, Demo Notes, a headless pricing service, and Demo outbox. People see it, approve it, and only then does anything write. Chat and Visual mode share one backend. The only difference is the interface.
+The interface for headless software. Ask once, agents work your tools, and you stay in charge.
 
-This is a 3-minute demo, not a product. The systems are mocks. Permission checks, price-book math, escalation, and the audit log are real.
+The home screen is a request bar. A run shows a slim progress line and one card: the route choice, a gate, or the result. The work view (Map, Handoffs, Timeline) stays collapsed until you open it. Team plays, the agent library, Setup, Insights, and Skins (coming soon) are in the nav. The signed-in menu switches the demo persona.
+
+The Northwind discount is a real desk run, not a static screen. Sam sends 12% / 2-yr or 15% as asked. That creates an escalated approval in the encrypted demo state. Switching to Dana Cole and approving writes the decision through the same approve endpoint. Sam’s card then reads approved. Scripted mode is the default. A live model is used only when `DEMO_MODE=live` and `OPENROUTER_API_KEY` are set.
+
+This is a demo. Names, prices, and times on screen are sample data. Permission checks, price-book math, escalation, and the audit log still run on the server.
 
 ## Numbers
 

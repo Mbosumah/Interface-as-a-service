@@ -22,8 +22,15 @@ export function matchesAcmeRequest(message: string): boolean {
     return true;
   }
   const mentionsDeal = /acme|fleet analytics|renewal/.test(text);
-  const mentionsAsk = /discount|twelve|12%|12 percent|percent off/.test(text);
+  const mentionsAsk = /discount|twelve|12%|12 percent|percent off|% off/.test(text);
   return mentionsDeal && mentionsAsk;
+}
+
+/** Northwind renewal asks use the same scripted desk path as the Acme hero. */
+export function matchesDiscountRequest(message: string): boolean {
+  if (matchesAcmeRequest(message)) return true;
+  const text = message.toLowerCase().replace(/['’]/g, "");
+  return /northwind/.test(text) && /discount|%|percent|\boff\b/.test(text);
 }
 
 export async function runScripted(
@@ -42,7 +49,7 @@ export async function runScripted(
   };
 
   const lower = message.toLowerCase();
-  const wantsHandle = matchesAcmeRequest(message);
+  const wantsHandle = matchesDiscountRequest(message);
   const wantsFollow = /crm update|follow-up|follow up|draft the/.test(lower);
   const wantsApprove = /\b(approve|reject|counter)\b/.test(lower);
 
