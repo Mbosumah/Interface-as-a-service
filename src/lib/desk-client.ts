@@ -70,6 +70,13 @@ export function approveDiscount(id: string) {
   });
 }
 
+export function counterDiscount(id: string, counterPct: number) {
+  return call(`/api/actions/${id}/counter`, "user-dana", epoch, {
+    method: "POST",
+    body: JSON.stringify({ counterPct, reason: "Countered the Northwind renewal." }),
+  });
+}
+
 export function rejectDiscount(id: string) {
   return call(`/api/actions/${id}/reject`, "user-dana", epoch, {
     method: "POST",

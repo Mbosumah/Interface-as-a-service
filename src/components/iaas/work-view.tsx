@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import {
+  AGENTS,
   C,
   TOOLDOC,
   VBH,
@@ -125,6 +126,7 @@ export function WorkView() {
   );
 
   const selected = nodeOf(sc, sel) || sc.nodes[1];
+  const libraryAgent = AGENTS.find((agent) => agent.id === selected.id);
   const detail = filled(detailOf(sc, selected.id, rs.dec), (text) => fillText(text, iaas.persona, rs.dec));
   const selectedState = nodeState(sc, selected, rs.t, rs.dec);
   const doc = TOOLDOC[selected.logo];
@@ -232,7 +234,7 @@ export function WorkView() {
               )
             ) : null}
             {workTab === "timeline" ? <Timeline /> : null}
-            <div style={{ marginTop: 10, fontSize: 11.5, color: C.ink3 }}>Every agent-to-agent message is logged, and agents only pass along what the requester is allowed to see.</div>
+            <div style={{ marginTop: 10, fontSize: 11.5, color: C.ink3 }}>Acts as {sc.actor.split(" · ")[0]} via Okta SSO · policy checks use versioned rules, not AI judgment.</div>
           </div>
         </div>
       </div>
@@ -253,6 +255,7 @@ export function WorkView() {
                 </span>
                 <span style={{ display: "block", fontSize: 12.5, color: C.ink2 }}>
                   {selected.kind === "agent" ? (selected.team ? `Owned by ${selected.team} · built by ${selected.builtBy}` : `Built by ${selected.builtBy}`) : selected.role} · {selectedState === "needs" ? (selected.kind === "you" ? "Needs you" : `Needs ${selected.name.split(" ")[0]}`) : STATE_TEXT[selectedState]}
+                  {libraryAgent ? <span style={{ display: "block" }}>Agent library · {libraryAgent.builder} · {libraryAgent.version} · {libraryAgent.org}</span> : null}
                 </span>
               </span>
             </div>

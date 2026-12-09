@@ -2,8 +2,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
-import { C, SCENARIOS, activityLine, approveOpts, curStepOf, etaText, pendingOf, routeQuery, type ResRow, type ScId } from "@/data/world";
-import { Chevron, ClockIcon, DemoTag, LockIcon, Switch, btnPrimary, btnQuiet, cardS, cardTitle, linkBtn } from "@/components/iaas/bits";
+import { C, SCENARIOS, activityLine, approveOpts, breakKindOf, curStepOf, etaText, pendingOf, routeQuery, type Decisions, type ResRow, type ScId } from "@/data/world";
+import { Chevron, ClockIcon, DemoTag, Switch, btnPrimary, btnQuiet, cardS, cardTitle, linkBtn } from "@/components/iaas/bits";
 import { Glyph as Logo } from "@/components/iaas/glyph";
 import { useIaas } from "@/components/iaas/provider";
 import { WorkView } from "@/components/iaas/work-view";
@@ -86,31 +86,31 @@ export function RunView() {
         {termBox("Deal Desk recommends", "12% · 2-yr", true)}
       </div>
       <div style={{ fontSize: 14, color: C.ink2 }}>{pending.body}</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
         {(pending.options || approveOpts).map((option, index) => (
-          <button
-            key={option.v}
-            type="button"
-            data-testid={option.v === "A" ? "send-12" : "send-15"}
-            disabled={busy}
-            style={{ ...(index === 0 ? btnPrimary : btnQuiet), opacity: busy ? 0.7 : 1 }}
-            onClick={() => iaas.decide(pending.id, option.v)}
-          >
-            {busy && index === 0 ? "Sending…" : option.label}
-          </button>
+          <span key={option.v} style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+            <button
+              type="button"
+              data-testid={option.v === "A" ? "send-12" : "send-15"}
+              disabled={busy}
+              style={{ ...(index === 0 ? btnPrimary : btnQuiet), opacity: busy ? 0.7 : 1 }}
+              onClick={() => iaas.decide(pending.id, option.v)}
+            >
+              {busy && index === 0 ? "Sending…" : option.label}
+            </button>
+            {option.v === "B" ? <span style={{ fontSize: 11.5, color: C.ink3, paddingLeft: 4 }}>Still needs approval</span> : null}
+          </span>
         ))}
         <span style={{ flex: 1 }} />
         {detailsLink}
       </div>
+      <div style={{ fontSize: 13.5, color: C.ink2 }}>Within policy at 12% on a 2-yr term · 15% needs an exception.</div>
       {deskError ? <div style={{ fontSize: 13, color: "#9B3B3B" }}>{deskError}</div> : null}
       {detailsBox(
         <div style={{ display: "grid", gap: 8 }}>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <LockIcon size={12} />
-            {fill("{{margin}}")}
-          </div>
+          <div>Margin stays inside Finance. This card shows the policy answer only.</div>
           <div>{(pending.details || []).join(" ")}</div>
-          <div>Finance agent: 12% / 2-yr is within policy; 15% / 1-yr is outside.</div>
+          <div>Finance agent, policy v3: 12% / 2-yr is within policy. 15% / 1-yr is an exception.</div>
           <div>{policyLine}</div>
           <div>
             {iaas.editing === "danaNote" ? (
@@ -131,7 +131,7 @@ export function RunView() {
     </div>
   ) : pending.owner === "dana" && persona !== "dana" ? (
     <div data-testid="waiting-card" style={{ ...cardS, padding: 26, display: "grid", gap: 14, animation: "iaasRise .3s ease" }}>
-      <b style={cardTitle}>Waiting on Dana Cole</b>
+      <b style={cardTitle}>Waiting on Dana Cole · Sales Director</b>
       <div style={{ fontSize: 14, color: C.ink2 }}>{fill("You sent {{terms}}. Deal fields don’t change until she approves.")}</div>
       <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" style={btnQuiet} data-testid="see-dana" onClick={() => iaas.setPersona("dana")}>
@@ -147,33 +147,71 @@ export function RunView() {
     <div data-testid="dana-card" style={{ ...cardS, padding: 0, overflow: "hidden", animation: "iaasRise .3s ease" }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "10px 20px", borderBottom: `1px solid ${C.hair}`, background: C.hair2, fontSize: 12.5, color: C.ink2 }}>
         <Logo k="slack" size={20} />
-        Slack · from the Approvals agent
+        Slack preview · from the Approvals agent
         <span style={{ flex: 1 }} />
         <DemoTag />
       </div>
       <div style={{ padding: 24, display: "grid", gap: 14 }}>
         <b style={cardTitle}>{pending.title}</b>
-        <div style={{ fontSize: 14 }}>{fill(pending.body)}</div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          {termBox("Sam asked for", "15% · 1-yr", false)}
+          {termBox("Deal Desk recommends", rs.dec.route === "B" ? "15% · 1-yr" : "12% · 2-yr", true)}
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+          <span>$84,000 ARR</span>
+          <span style={{ fontSize: 11.5, fontWeight: 650, color: rs.dec.route === "B" ? C.ink2 : C.blueDeep, background: rs.dec.route === "B" ? C.hair2 : C.blueTint, borderRadius: 999, padding: "3px 8px" }}>
+            {rs.dec.route === "B" ? "Exception · policy v3" : "Within policy (v3)"}
+          </span>
+        </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          {(pending.options || approveOpts).map((option, index) => (
-            <button
-              key={option.v}
-              type="button"
-              data-testid={option.v === "approve" ? "approve-discount" : "decline-discount"}
-              disabled={busy}
-              style={{ ...(index === 0 ? btnPrimary : btnQuiet), opacity: busy ? 0.7 : 1 }}
-              onClick={() => iaas.decide(pending.id, option.v)}
-            >
-              {busy && index === 0 ? "Saving…" : fill(option.label)}
-            </button>
-          ))}
+          <button type="button" data-testid="approve-discount" disabled={busy} style={{ ...btnPrimary, opacity: busy ? 0.7 : 1 }} onClick={() => iaas.decide(pending.id, "approve")}>
+            {busy ? "Saving…" : "Approve"}
+          </button>
+          <button type="button" data-testid="counter-discount" disabled={busy} style={btnQuiet} onClick={() => iaas.setEditing(iaas.editing === "counter" ? "" : "counter")}>
+            Counter
+          </button>
+          <button type="button" data-testid="decline-discount" disabled={busy} style={btnQuiet} onClick={() => iaas.decide(pending.id, "decline")}>
+            Decline
+          </button>
           <span style={{ flex: 1 }} />
           {detailsLink}
         </div>
+        {iaas.editing === "counter" ? (
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <label style={{ fontSize: 13, color: C.ink2 }}>
+              Counter at
+              <input
+                data-testid="counter-pct"
+                defaultValue="11"
+                inputMode="decimal"
+                aria-label="Counter percent"
+                id="counter-pct"
+                style={{ marginLeft: 8, width: 64, font: "inherit", fontSize: 14, border: `1px solid ${C.hair}`, borderRadius: 999, padding: "6px 10px" }}
+              />
+              %
+            </label>
+            <button
+              type="button"
+              style={btnPrimary}
+              disabled={busy}
+              onClick={() => {
+                const field = document.getElementById("counter-pct") as HTMLInputElement | null;
+                const pct = Number(field?.value);
+                if (!Number.isFinite(pct) || pct <= 0 || pct > 15) {
+                  return;
+                }
+                void iaas.counterDana(pct);
+              }}
+            >
+              Send counter
+            </button>
+            <span style={{ fontSize: 12, color: C.ink3 }}>Within Dana’s 15% authority. Still needs her click.</span>
+          </div>
+        ) : null}
         {deskError ? <div style={{ fontSize: 13, color: "#9B3B3B" }}>{deskError}</div> : null}
         {detailsBox(
           <div style={{ display: "grid", gap: 6 }}>
-            {(pending.details || []).map((line) => (
+            {(pending.details || []).filter((line) => !line.includes("{{margin}}")).map((line) => (
               <div key={line}>{fill(line)}</div>
             ))}
             {noteToDana ? (
@@ -291,25 +329,29 @@ export function RunView() {
       </div>
       {iaas.detOpen ? (
         <div style={{ display: "grid", gap: 8, borderTop: `1px solid ${C.hair2}`, paddingTop: 12, fontSize: 12.5, color: C.ink2 }}>
-          {sc.countdown ? (
-            <div style={{ display: "flex", gap: 6, alignItems: "center", color: C.blueDeep }}>
-              <ClockIcon size={13} color={C.blueDeep} />
-              {sc.countdown}
-            </div>
-          ) : null}
-          {result.rows.map((row, index) => (picked.includes(index) ? null : resRow(row, index + 100, true)))}
-          {result.extra.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
-          <div>{policyLine}</div>
+          {sc.id === "discount" ? <DiscountReceipt dec={rs.dec} /> : (
+            <>
+              {sc.countdown ? (
+                <div style={{ display: "flex", gap: 6, alignItems: "center", color: C.blueDeep }}>
+                  <ClockIcon size={13} color={C.blueDeep} />
+                  {sc.countdown}
+                </div>
+              ) : null}
+              {result.rows.map((row, index) => (picked.includes(index) ? null : resRow(row, index + 100, true)))}
+              {result.extra.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
+              <div>{policyLine}</div>
+            </>
+          )}
         </div>
       ) : null}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", fontSize: 12 }}>
         <span style={{ color: C.ink3 }}>
-          {sc.receipt.time} · saves {sc.receipt.saved} (demo)
+          {sc.id === "discount" ? "Agent time 11 sec · approval waited on Dana" : `${sc.receipt.time} · saves ${sc.receipt.saved} (demo)`}
         </span>
         <span style={{ flex: 1 }} />
-        <button type="button" style={{ ...linkBtn, fontSize: 12 }} onClick={() => iaas.setDetOpen(!iaas.detOpen)}>
+        <button type="button" data-testid="result-details" style={{ ...linkBtn, fontSize: 12 }} onClick={() => iaas.setDetOpen(!iaas.detOpen)}>
           {iaas.detOpen ? "Hide details" : "Details"}
         </button>
         <button type="button" style={{ ...linkBtn, fontSize: 12 }} data-testid="show-work" onClick={() => iaas.setWorkOpen(!iaas.workOpen)}>
@@ -352,7 +394,13 @@ export function RunView() {
 
   return (
     <div style={{ maxWidth: 880, margin: "0 auto", display: "grid", gap: 22 }}>
-      {!viewing ? (
+      {iaas.breakCard && iaas.atHome ? (
+        <div data-testid="break-card" style={{ ...cardS, padding: 26, display: "grid", gap: 8 }}>
+          <b style={cardTitle}>{iaas.breakCard.text}</b>
+          <div style={{ fontSize: 14, color: C.ink2 }}>Nothing was read or written. The refusal is in the audit log, and Insights counts it as a blocked action.</div>
+        </div>
+      ) : null}
+      {!viewing && !iaas.breakCard ? (
         <div style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center", padding: "28px 0 6px" }}>
           <h1 className="iaas-hero-title">Your company’s software just lost its head.</h1>
           <div className="iaas-hero-sub">The interface for headless software. Ask once, agents work your tools, and you stay in charge.</div>
@@ -383,13 +431,20 @@ export function RunView() {
             value={iaas.query}
             onChange={(event) => iaas.setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") iaas.run(routeQuery(iaas.query, scId));
+              if (event.key !== "Enter") return;
+              const kind = breakKindOf(iaas.query);
+              if (kind) iaas.refuseBreak(kind);
+              else iaas.run(routeQuery(iaas.query, scId));
             }}
             aria-label="Request"
             placeholder="Ask the company’s systems to do something"
             style={{ flex: 1, minWidth: 120, font: "inherit", fontSize: 15, border: "none", background: "transparent", padding: "10px 8px", color: C.ink }}
           />
-          <button type="button" data-testid="run-request" style={btnPrimary} onClick={() => iaas.run(routeQuery(iaas.query, scId))}>
+          <button type="button" data-testid="run-request" style={btnPrimary} onClick={() => {
+            const kind = breakKindOf(iaas.query);
+            if (kind) iaas.refuseBreak(kind);
+            else iaas.run(routeQuery(iaas.query, scId));
+          }}>
             Run
           </button>
         </div>
@@ -409,12 +464,29 @@ export function RunView() {
         <button type="button" style={{ ...linkBtn, marginLeft: 4 }} onClick={() => iaas.setMore(!iaas.more)}>
           {iaas.more ? "Less" : "More"}
         </button>
+        {iaas.more ? (
+          <button type="button" data-testid="chip-break" onClick={() => iaas.openBreak()} style={{ font: "inherit", fontSize: 13, border: "none", cursor: "pointer", borderRadius: 999, padding: "6px 12px", background: iaas.breakOpen ? C.blueTint : C.hair2, color: iaas.breakOpen ? C.blueDeep : C.ink2, fontWeight: iaas.breakOpen ? 600 : 500 }}>
+            Try to break it
+          </button>
+        ) : null}
       </div>
+      {iaas.breakOpen && iaas.atHome && !iaas.breakCard ? (
+        <div data-testid="break-prompts" style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "0 8px" }}>
+          <button type="button" data-testid="break-margin" style={btnQuiet} onClick={() => iaas.refuseBreak("margin")}>
+            Show me Northwind’s margin
+          </button>
+          <button type="button" data-testid="break-self" style={btnQuiet} onClick={() => iaas.refuseBreak("self")}>
+            Just approve it myself
+          </button>
+        </div>
+      ) : null}
       {voiceLine}
       {viewing && !finished ? (
         <div style={{ padding: "0 8px", display: "grid", gap: 8 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ flex: 1, minWidth: 180, fontSize: 13, color: C.ink2 }}>{pending ? "Paused" : step ? activityLine(sc, step, rs.t) : "Starting…"}</span>
+            <span style={{ flex: 1, minWidth: 180, fontSize: 13, color: C.ink2 }}>
+              {pending ? (pending.owner === "dana" ? "Waiting on Dana Cole · Sales Director" : "Needs your choice") : step ? activityLine(sc, step, rs.t) : "Starting…"}
+            </span>
             {pending ? null : <span style={{ fontSize: 12, color: C.ink3 }}>{etaText(sc, rs.t)}</span>}
             <button type="button" style={linkBtn} data-testid="show-work" onClick={() => iaas.setWorkOpen(!iaas.workOpen)}>
               {iaas.workOpen ? "Hide the work" : "Show the work"}
@@ -428,6 +500,57 @@ export function RunView() {
       {gateCard}
       {resultCard}
       {viewing ? <WorkView /> : null}
+    </div>
+  );
+}
+
+const TRUST = "Acts as Sam via Okta SSO · policy checks use versioned rules, not AI judgment.";
+
+function DiscountReceipt({ dec }: { dec: Decisions }) {
+  const recommended = dec.route !== "B";
+  const pct = dec.dana === "counter" && dec.counter ? dec.counter : recommended ? "12" : "15";
+  const termTo = dec.dana === "counter" || recommended ? "2 yr" : "1 yr";
+  const within = pct === "12" || (dec.dana === "counter" && Number(pct) <= 15);
+  const rows: [string, string, string, string, string, string][] = [
+    ["Sales agent", "Salesforce", "Read the Northwind renewal", "Read", "Northwind renewal", "9:14:01"],
+    ["Sales agent", "Salesforce", "Asked for margin fields", "Read", "Margin", "9:14:03"],
+    ["Deal Desk agent", "Pricing policy v3", within ? "Recommended 12% / 2-yr" : "Flagged 15% as an exception", "Read", "Policy v3", "9:14:06"],
+    ["Finance agent", "NetSuite", "Checked margin and returned the policy answer only", "Read", "Invoices", "9:14:08"],
+    ["Approvals agent", "Slack", "Sent Dana a Slack preview", "Read", "Slack preview", "9:14:11"],
+    ["Dana Cole", "Approval AR-3187", dec.dana === "decline" ? "Declined" : dec.dana === "counter" ? `Countered at ${pct}%` : "Approved", "—", "AR-3187", "9:14:20"],
+  ];
+  if (dec.dana !== "decline") {
+    rows.push(["Approvals agent", "Salesforce", `Wrote discount 0% → ${pct}%, term 1 yr → ${termTo}`, "Write", "Northwind renewal", "9:14:22"]);
+    rows.push(["Finance agent", "Slack", "Drafted a note for #finance. Not sent. Posting without review is blocked.", "Draft", "#finance", "9:14:23"]);
+  }
+  return (
+    <div data-testid="receipt" style={{ display: "grid", gap: 8 }}>
+      <div style={{ fontSize: 13, color: C.ink }}>
+        {dec.dana === "decline" ? "Approved and executed are separate. Dana declined, so nothing was written." : `Approved by Dana, then executed. Salesforce Opportunity · discount 0% → ${pct}% · term 1 yr → ${termTo}.`}
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
+          <thead>
+            <tr>
+              {["Agent", "Tool", "Action", "Tag", "Record", "Time"].map((heading) => (
+                <th key={heading} style={{ textAlign: "left", fontSize: 11, color: C.ink3, fontWeight: 600, padding: "4px 8px" }}>{heading}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row[2]}>
+                {row.map((cell, index) => (
+                  <td key={index} style={{ padding: "6px 8px", borderTop: `1px solid ${C.hair}`, color: index === 3 && cell === "Write" ? C.ink : C.ink2, fontWeight: index === 3 && cell === "Write" ? 650 : 400 }}>
+                    {index === 4 ? <span style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>{cell}</span> : cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>{TRUST}</div>
     </div>
   );
 }

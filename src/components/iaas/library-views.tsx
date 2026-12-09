@@ -84,6 +84,7 @@ export function AgentsView() {
 }
 
 export function InsightsView() {
+  const iaas = useIaas();
   const usage: [string, string, number][] = [
     ["salesforce", "Salesforce", 1284],
     ["slack", "Slack", 1102],
@@ -118,11 +119,12 @@ export function InsightsView() {
     ["Project management", "133", "38 hrs", "$2,700"],
     ["Finance", "91", "22 hrs", "$1,900"],
   ];
+  const blocked = 37 + iaas.blockedExtra.length;
   const stats: [string, string][] = [
-    ["1,284", "runs through IaaS"],
-    ["~$3,040/mo", "license savings"],
-    ["344 hrs", "estimated time saved"],
-    ["37", "blocked or denied actions"],
+    ["1,284", "runs · last 30 days"],
+    ["$0 realized", "license savings · ~$3,040/mo potential"],
+    ["344 hrs", "estimated time saved · last 30 days"],
+    [String(blocked), "blocked actions · last 30 days"],
   ];
   return (
     <div data-testid="insights-page" style={{ display: "grid", gap: 16 }}>
@@ -142,7 +144,7 @@ export function InsightsView() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16 }}>
         <div style={{ ...cardS, padding: 20 }}>
           <div style={eyebrow}>Usage by tool</div>
-          <div style={{ fontSize: 13, color: C.ink2, margin: "4px 0 10px" }}>Which systems run through IaaS (runs this month, demo)</div>
+          <div style={{ fontSize: 13, color: C.ink2, margin: "4px 0 10px" }}>Runs that called the tool, last 30 days. One run can count in several rows.</div>
           {usage.map((row) => (
             <div key={row[0]} style={{ display: "grid", gridTemplateColumns: "minmax(110px,170px) 1fr auto", gap: 10, alignItems: "center", padding: "6px 0" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
@@ -166,7 +168,7 @@ export function InsightsView() {
               <span style={{ fontSize: 13, fontWeight: 600 }}>{row[2]}</span>
             </div>
           ))}
-          <div style={{ marginTop: 6, fontSize: 12.5, color: C.ink2 }}>Total: ~$3,040/mo across 4 tools</div>
+          <div style={{ marginTop: 6, fontSize: 12.5, color: C.ink2 }}>Potential ~$3,040/mo, based on the last 90 days of seats with no direct logins. Realized this month: $0. No seats have been cut.</div>
         </div>
         <div style={{ ...cardS, padding: 20 }}>
           <div style={eyebrow}>Approval bottlenecks</div>
@@ -184,28 +186,30 @@ export function InsightsView() {
           ))}
           <div style={{ marginTop: 8, fontSize: 12.5, color: C.ink2 }}>Legal and Brand reviews hold up campaigns the longest.</div>
         </div>
-        <div style={{ ...cardS, padding: 20 }}>
-          <div style={eyebrow}>Blocked and denied actions</div>
+        <div style={{ ...cardS, padding: 20 }} data-testid="blocked-actions">
+          <div style={eyebrow}>Blocked actions</div>
+          <div style={{ fontSize: 13, color: C.ink2, margin: "4px 0 8px" }}>A blocked action was refused. Nothing was written. Last 30 days.</div>
           <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: -0.5, margin: "4px 0" }}>
-            37 <span style={{ fontSize: 13, color: C.ink2, fontWeight: 400 }}>this month (demo)</span>
+            {blocked} <span style={{ fontSize: 13, color: C.ink2, fontWeight: 400 }}>refused</span>
           </div>
           {[
-            ["Asked for margin fields (Salesforce)", 14],
+            ["Asked for margin fields (Salesforce)", 14 + iaas.blockedExtra.filter((item) => item.label.startsWith("Asked to see margin")).length],
             ["Payroll access (Workday)", 9],
             ["Another person’s PTO (Workday)", 8],
             ["Post to Slack without review", 6],
-          ].map((row) => (
+            ["Tried to self-approve a discount", iaas.blockedExtra.filter((item) => item.label.startsWith("Tried to self-approve")).length],
+          ].filter((row) => Number(row[1]) > 0).map((row) => (
             <div key={String(row[0])} style={{ display: "flex", gap: 8, padding: "7px 0", borderTop: `1px solid ${C.hair}`, fontSize: 13 }}>
               <LockIcon size={13} />
               <span style={{ flex: 1 }}>{row[0]}</span>
               <span style={{ color: C.ink2 }}>{row[1]}</span>
             </div>
           ))}
-          <div style={{ fontSize: 12.5, color: C.ink2, marginTop: 6 }}>These are working as intended: the tool’s own permissions said no.</div>
+          <div style={{ fontSize: 12.5, color: C.ink2, marginTop: 6 }}>Posting to Slack without a person reviewing the draft is blocked. A finance note stays a draft until someone sends it.</div>
         </div>
       </div>
       <div style={{ ...cardS, padding: 20, overflowX: "auto" }}>
-        <div style={eyebrow}>Cost and time saved by department</div>
+        <div style={eyebrow}>Cost and time saved by department · last 30 days, estimated</div>
         <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, minWidth: 420 }}>
           <thead>
             <tr>
@@ -239,12 +243,13 @@ export function InsightsView() {
             })}
           </tbody>
         </table>
+        <div style={{ marginTop: 8, fontSize: 12.5, color: C.ink2 }}>96 + 54 + 71 + 63 + 38 + 22 = 344 hrs. That is the estimated time saved above.</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16 }}>
         <div style={{ ...cardS, padding: 20 }}>
           <div style={eyebrow}>Top plays and who built them</div>
           {[
-            ["Luis Ortega", "Deal discount request", "saved Sales ~40 hrs this month", "48"],
+            ["Luis Ortega", "Deal discount request", "32 hrs · 48 runs × 40 min · last 30 days", "48"],
             ["Nadia Park", "New-hire onboarding", "saved IT and HR ~28 hrs", "37"],
             ["Marcus Webb", "Weekly pipeline digest", "saved RevOps ~16 hrs", "31"],
             ["Nadia Park", "Offboarding checklist", "saved IT ~19 hrs", "21"],
@@ -262,7 +267,7 @@ export function InsightsView() {
         <div style={{ ...cardS, padding: 20 }}>
           <div style={eyebrow}>Top company-built agents</div>
           {[
-            ["Deal Desk agent", "RevOps · Luis Ortega", "41 users", "~40 hrs saved", "ag-dealdesk"],
+            ["Deal Desk agent", "RevOps · Luis Ortega", "41 users", "32 hrs · last 30 days", "ag-dealdesk"],
             ["Finance agent", "Finance · Priya Nair", "58 agents ask it", "~22 hrs saved", "ag-finance"],
             ["IT agent", "IT · Morgan Lee", "33 runs", "~24 hrs saved", "ag-it"],
             ["People Ops agent", "People Ops · Nadia Park", "22 users", "~18 hrs saved", "ag-people"],

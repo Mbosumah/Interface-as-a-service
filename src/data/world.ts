@@ -157,14 +157,14 @@ export const DISCOUNT: Scenario = {
       body: "You’re routing the request; Dana makes the call.",
       say: "Deal Desk recommends 12 percent on a two-year term. Send that to Dana, or send 15 percent as asked?", bubble: "Which terms go to Dana?", waitText: "Choose what goes to Dana",
       details: ["Creates an approval request in Salesforce. Deal fields don’t change until Dana approves."],
-      options: [{ v: "A", label: "Send 12% / 2-yr to Dana" }, { v: "B", label: "Send 15% as asked" }],
+      options: [{ v: "A", label: "Send 12% / 2-yr to Dana" }, { v: "B", label: "Request 15% exception" }],
     },
     {
       id: "dana", at: 9.0, tool: "dana", owner: "dana", kind: "signoff", title: "Northwind renewal discount",
       body: "Sam Rivera asks for {{terms}} on the Northwind renewal ($84,000 ARR, demo).",
       say: "Approve {{terms}} on the Northwind renewal?", bubble: "Approve {{terms}}?", waitText: "Waiting on Dana Cole",
       details: ["Deal Desk: 12% / 2-yr is within policy; 15% / 1-yr is outside", "{{margin}}", "Policy: 10–15% needs a Sales Director"],
-      options: [{ v: "approve", label: "Approve {{terms}}" }, { v: "decline", label: "Decline" }],
+      options: [{ v: "approve", label: "Approve" }, { v: "counter", label: "Counter" }, { v: "decline", label: "Decline" }],
     },
   ],
   lanes: ["sales", "salesforce", "dealdesk", "finance", "netsuite", "approvals", "slack", "dana"],
@@ -189,18 +189,12 @@ export const DISCOUNT: Scenario = {
   spoken: "Done. Dana {{verdict}} {{terms}} on the Northwind renewal.",
   playName: "Deal discount request", banner: "Running play: Deal discount request · by RevOps · Official",
   result: (d) => {
-    const terms = d.route === "B" ? "15% / 1-yr" : "12% / 2-yr";
-    const sent: ResRow = { tool: "you", text: d.route === "B" ? "You sent 15% / 1-yr to Dana, as asked" : "You sent 12% / 2-yr to Dana (you asked for 15% / 1-yr)", status: "done" };
-    const fin: ResRow = { tool: "finance", text: "Finance agent: within policy at 12% on a 2-yr term, outside at 15%", status: "done" };
-    const blk: ResRow = { tool: "salesforce", text: "Margin fields blocked for your role. Agents passed on only the policy answer", status: "blocked" };
-    if (d.dana === "decline") return { headline: "Dana declined " + terms, rows: [sent, fin, { tool: "dana", text: "Dana Cole declined. The deal is unchanged", status: "done" }, blk], extra: ["Finance wasn’t notified. Every agent-to-agent message is in the audit trail."], pick: [0, 2] };
-    return { headline: "Approved: " + terms + " on the Northwind renewal", rows: [
-      sent, fin,
-      { tool: "dana", text: "Dana Cole approved " + terms, status: "done" },
-      { tool: "salesforce", text: "Deal updated to " + terms + " (AR-3187 closed)", status: "done" },
-      { tool: "slack", text: "Finance note posted to #finance", status: "done", draft: financeNote(terms) },
-      blk,
-    ], extra: [], pick: [2, 3, 4] };
+    const recommended = d.route !== "B";
+    const decided = d.dana === "counter" && d.counter ? d.counter + "% / 2-yr" : recommended ? "12% / 2-yr" : "15% / 1-yr";
+    const executed = d.dana !== "decline";
+    const headline = d.dana === "decline" ? "Declined: " + decided + " on the Northwind renewal" : d.dana === "counter" ? "Countered: " + decided + " on the Northwind renewal" : "Approved: " + decided + " on the Northwind renewal";
+    const line = executed ? "Executed in Salesforce · Approval AR-3187 complete" : "Not executed. The Salesforce opportunity is unchanged";
+    return { headline, rows: [{ tool: "salesforce", text: line, status: "done" }], extra: [], pick: [0] };
   },
 };
 
@@ -699,11 +693,17 @@ export function detailOf(sc: Scenario, id: string, d: Decisions): Detail {
 }
 export function trayStatus(sc: Scenario, r: RunState): { label: string; tone: "amber" | "blue" | "stop" } {
   const pg = pendingOf(sc, r.t, r.dec);
-  if (pg && pg.owner === "dana") return { label: "Waiting on Dana Cole", tone: "amber" };
-  if (pg) return { label: "Needs you · " + pg.waitText.replace(/^Needs your OK to /, "approve: ").replace(/^Needs you to /, "").replace(/^Gmail needs your OK to /, "approve: "), tone: "amber" };
+  if (pg && pg.owner === "dana") return { label: "Waiting on Dana Cole · Sales Director", tone: "amber" };
+  if (pg) return { label: "Needs your choice", tone: "amber" };
   if (r.t < endOf(sc, r.dec) - 0.001) { const cs = curStepOf(sc, r.t, r.dec); return { label: "Running · " + (cs ? cs.short : "starting"), tone: "blue" }; }
   if (sc.gates.some((g) => r.dec[g.id] === "decline")) return { label: "Stopped at your choice", tone: "stop" };
   return { label: sc.endLabel, tone: sc.endLabel.indexOf("Scheduled") === 0 ? "blue" : "amber" };
+}
+export function breakKindOf(text: string): "margin" | "self" | null {
+  const x = text.toLowerCase().replace(/['’]/g, "");
+  if (/margin|cost basis|floor price/.test(x)) return "margin";
+  if (/approve it myself|approve myself|just approve/.test(x)) return "self";
+  return null;
 }
 export function routeQuery(text: string, fallback: ScId): ScId {
   const x = text.toLowerCase();

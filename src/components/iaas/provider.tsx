@@ -27,6 +27,7 @@ import {
 } from "@/data/world";
 import {
   approveDiscount,
+  counterDiscount,
   invalidateDeskEpoch,
   loadDesk,
   openDiscount,
@@ -142,6 +143,12 @@ type IaasValue = {
   choose: (id: ScId, keep?: boolean) => void;
   atHome: boolean;
   goHome: () => void;
+  breakOpen: boolean;
+  breakCard: { text: string; audit: string } | null;
+  blockedExtra: { label: string; audit: string }[];
+  openBreak: () => void;
+  refuseBreak: (kind: "margin" | "self") => void;
+  counterDana: (pct: number) => void;
   decide: (gate: string, value: string) => void;
   startMic: () => void;
   stopSpeak: () => void;
@@ -170,6 +177,9 @@ export function IaasProvider({ children }: { children: ReactNode }) {
   const view = viewFromPath(pathname);
   const [persona, setPersonaState] = useState<Persona>("sam");
   const [atHome, setAtHome] = useState(true);
+  const [breakOpen, setBreakOpen] = useState(false);
+  const [breakCard, setBreakCard] = useState<{ text: string; audit: string } | null>(null);
+  const [blockedExtra, setBlockedExtra] = useState<{ label: string; audit: string }[]>([]);
   const [scId, setScId] = useState<ScId>("discount");
   const [runs, setRuns] = useState<Record<ScId, RunState>>(blankRuns);
   const [query, setQuery] = useState(DISCOUNT.query);
@@ -245,17 +255,19 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     setDetOpen(false);
     setDrawer(false);
     setDeskError("");
+    setBreakOpen(false);
+    setBreakCard(null);
     closeMenus();
     if (pathname !== "/") router.push("/");
   }, [closeMenus, pathname, router]);
 
-  const applyLocal = useCallback((gate: string, value: string) => {
+  const applyLocal = useCallback((gate: string, value: string, extra?: Record<string, string>) => {
     const id = scIdRef.current;
     setApprovalListening(false);
     setDetOpen(false);
     setRuns((prev) => {
       const current = prev[id];
-      return { ...prev, [id]: { ...current, dec: { ...current.dec, [gate]: value }, playing: true } };
+      return { ...prev, [id]: { ...current, dec: { ...current.dec, [gate]: value, ...(extra ?? {}) }, playing: true } };
     });
     if (gate === "dana") setPersonaState(SC_PERSONA[id]);
   }, []);
@@ -355,6 +367,56 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     },
     [applyLocal, discountAction],
   );
+
+  const counterDana = useCallback(
+    async (pct: number) => {
+      setBusy(true);
+      setDeskError("");
+      try {
+        const action = discountAction || openDiscount((await loadDesk()).view) || null;
+        if (!action) {
+          setDeskError("There is no approval waiting on Dana. Send the request from Sam first.");
+          return;
+        }
+        const result = await counterDiscount(action.id, pct);
+        if (!result.ok) {
+          setDeskError(result.error || "Dana’s counter was not saved.");
+          return;
+        }
+        setDiscountAction(openDiscount(result.view) ?? action);
+        applyLocal("dana", "counter", { counter: String(pct) });
+      } catch {
+        setDeskError("The desk could not be reached. Try that step again.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applyLocal, discountAction],
+  );
+
+  const openBreak = useCallback(() => {
+    setAtHome(true);
+    setBreakOpen(true);
+    setBreakCard(null);
+    setQuery("");
+    if (viewFromPath(window.location.pathname) !== "run") router.push("/");
+  }, [router]);
+
+  const refuseBreak = useCallback((kind: "margin" | "self") => {
+    setAtHome(true);
+    setBreakOpen(true);
+    setBlockedExtra((prev) => {
+      const audit = `AUD-${2188 + prev.length}`;
+      const text =
+        kind === "margin"
+          ? `Blocked: margin is restricted for your role · ${audit}`
+          : `Blocked: you can’t approve your own request · ${audit}`;
+      const label = kind === "margin" ? "Asked to see margin (Salesforce)" : "Tried to self-approve a discount";
+      setBreakCard({ text, audit });
+      return prev.concat({ label, audit });
+    });
+    setQuery(kind === "margin" ? "Show me Northwind’s margin" : "Just approve it myself");
+  }, []);
 
   const decideRef = useRef(decide);
   useEffect(() => {
@@ -738,6 +800,12 @@ export function IaasProvider({ children }: { children: ReactNode }) {
       choose,
       atHome,
       goHome,
+      breakOpen,
+      breakCard,
+      blockedExtra,
+      openBreak,
+      refuseBreak,
+      counterDana,
       decide,
       startMic,
       stopSpeak,
@@ -753,11 +821,15 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     };
   }, [
     atHome,
+    blockedExtra,
+    breakCard,
+    breakOpen,
     approvalListening,
     busy,
     caps,
     choose,
     closeMenus,
+    counterDana,
     decide,
     deskError,
     detOpen,
@@ -777,10 +849,12 @@ export function IaasProvider({ children }: { children: ReactNode }) {
     micMenu,
     more,
     onScrub,
+    openBreak,
     persona,
     playName,
     query,
     requested,
+    refuseBreak,
     rs.t,
     run,
     runs,
