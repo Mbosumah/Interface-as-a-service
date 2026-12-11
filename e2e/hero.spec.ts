@@ -1,77 +1,54 @@
 import { expect, test } from "@playwright/test";
 
-test("scripted hero flow succeeds five times", async ({ page }) => {
-  for (let run = 1; run <= 5; run += 1) {
-    await page.goto("/");
-    await page.getByTestId("reset-demo").click();
-    await expect(page.getByTestId("role-user-sam")).toBeVisible();
-    await page.getByTestId("suggested-prompt").click();
-    await expect(page.getByTestId("card-discount")).toContainText("Dana Cole");
-    await expect(page.getByTestId("lock-margin")).toContainText("Finance only");
-    await expect(page.getByTestId("lock-cost")).toContainText("Finance only");
-    await expect(page.getByTestId("card-pricing")).toContainText("$105,600");
-    await expect(page.getByTestId("card-pricing")).toContainText("$211,200");
+test("discount request routes to Dana and comes back approved", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /lost its head/i })).toBeVisible();
+  await page.getByTestId("chip-discount").click();
+  await page.getByTestId("run-request").click();
+  await expect(page.getByTestId("route-card")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("send-12").click();
+  await expect(page.getByTestId("waiting-card")).toContainText("Dana", { timeout: 20_000 });
 
-    await page.getByTestId("role-user-dana").click();
-    await page.getByTestId("approve-discount").click();
-    await expect(page.getByTestId("agent-notice")).toContainText("Nothing was written");
-
-    await page.getByTestId("role-user-lee").click();
-    await expect(page.getByTestId("lock-cost")).toContainText("$330");
-    await expect(page.getByTestId("lock-floor")).toContainText("$102,000");
-
-    await page.getByTestId("role-user-sam").click();
-    await expect(page.getByTestId("card-crm")).toBeVisible();
-    await page.getByTestId("approve-crm").click();
-    await expect(page.getByTestId("card-crm")).toContainText("Written to Demo CRM");
-    await page.getByTestId("approve-email").click();
-    await expect(page.getByTestId("card-email")).toContainText("not sent");
-    await page.getByTestId("open-record").click();
-    await expect(page.getByTestId("outbox-not-sent")).toContainText("Not sent");
-    await expect(page.getByTestId("record-drawer")).toContainText("Commit");
-  }
+  await page.getByTestId("user-menu").click();
+  await page.getByTestId("persona-dana").click();
+  await expect(page.getByTestId("dana-card")).toBeVisible();
+  await page.getByTestId("approve-discount").click();
+  await expect(page.getByTestId("result-card")).toContainText("Approved: 12% / 2-yr", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { name: /lost its head/i })).toBeVisible();
+  await page.getByTestId("user-menu").click();
+  await expect(page.getByTestId("user-menu-panel")).toContainText("Deal discount request");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /lost its head/i })).toBeVisible();
 });
 
-test("voice button shows a listening state", async ({ page }) => {
-  await page.addInitScript(() => {
-    class FakeSpeech {
-      continuous = false;
-      interimResults = false;
-      lang = "en-US";
-      onresult: ((event: { results: { length: number; 0: { isFinal: boolean; 0: { transcript: string } } } }) => void) | null = null;
-      onerror: (() => void) | null = null;
-      onend: (() => void) | null = null;
-      start() {
-        window.setTimeout(() => {
-          this.onresult?.({
-            results: {
-              length: 1,
-              0: { isFinal: false, 0: { transcript: "Handle Acme's discount request from today's call" } },
-            },
-          });
-        }, 30);
-      }
-      stop() {
-        this.onend?.();
-      }
-    }
-    const host = window as unknown as { SpeechRecognition: typeof FakeSpeech; webkitSpeechRecognition: typeof FakeSpeech };
-    host.SpeechRecognition = FakeSpeech;
-    host.webkitSpeechRecognition = FakeSpeech;
-  });
+test("requester gates send the request instead of approving it", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("reset-demo").click();
-  await page.getByTestId("voice-command").dispatchEvent("pointerdown");
-  await expect(page.getByTestId("voice-command")).toHaveAttribute("data-listening", "true");
-  await expect(page.getByTestId("command")).toHaveValue(/Acme/i);
-  await page.screenshot({ path: "/opt/cursor/artifacts/voice-listening.png", fullPage: false });
+  await page.getByTestId("chip-onboarding").click();
+  await page.getByTestId("run-request").click();
+  const card = page.getByTestId("gate-card");
+  await expect(card).toContainText("Send request to Marcus Webb", { timeout: 20_000 });
+  await expect(card.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Edit request" })).toBeVisible();
 });
 
-test("chat mode uses the same agent route", async ({ page }) => {
+test("nav pages and the other scenarios are reachable", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("reset-demo").click();
-  await page.getByTestId("mode-chat").click();
-  await page.getByTestId("chat-send").click();
-  await expect(page.getByTestId("chat-pane")).toContainText("Dana Cole");
-  await expect(page.getByTestId("card-discount")).toHaveCount(0);
+  await page.getByTestId("nav-plays").click();
+  await expect(page.getByTestId("plays-page")).toContainText("Onboard a new hire");
+  await page.getByTestId("nav-agents").click();
+  await expect(page.getByTestId("agents-page")).toContainText("Deal Desk agent");
+  await page.getByTestId("nav-setup").click();
+  await expect(page.getByTestId("setup-page")).toContainText("Sign in with Okta");
+  await page.getByTestId("nav-admin").click();
+  await expect(page.getByTestId("insights-page")).toContainText("license savings");
+  await page.getByTestId("nav-skins").click();
+  await expect(page.getByTestId("skins-modal")).toContainText("Coming soon");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByTestId("chip-offboarding").click();
+  await page.getByTestId("run-request").click();
+  await expect(page.getByTestId("gate-card")).toContainText("Elena", { timeout: 20_000 });
 });

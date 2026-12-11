@@ -20,12 +20,6 @@ import { userByRole } from "@/lib/store";
 
 const NOW = "2026-12-04T19:32:00.000Z";
 
-function repView() {
-  const state = freshState();
-  const rep = userByRole(state, "rep");
-  return presentOpportunity(state, rep);
-}
-
 describe("adapters", () => {
   it("exposes the four demo systems behind one contract", () => {
     expect(adapters.map((adapter) => adapter.id)).toEqual([

@@ -1,5 +1,5 @@
-import { MetricsBoard } from "@/components/metrics-board";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return <MetricsBoard />;
+export default function MetricsPage() {
+  redirect("/insights");
 }

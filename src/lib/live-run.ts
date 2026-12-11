@@ -34,7 +34,7 @@ async function once(
 ) {
   const holder = { state: startRun(initial, user, mode, now, inputSource) };
   const granted = new Set(toolsForRole(user.role));
-  const use = (name: string, run: () => { state: DeskState; message?: string; data?: unknown }) => {
+  const callTool = (name: string, run: () => { state: DeskState; message?: string; data?: unknown }) => {
     if (!granted.has(name)) return { error: `${user.name} cannot use ${name}.` };
     const result = run();
     holder.state = result.state;
@@ -46,7 +46,7 @@ async function once(
           crm_get_opportunity: tool({
             description: "Read a Demo CRM opportunity. Finance-only fields are redacted for other roles.",
             inputSchema: z.object({ opportunityId: z.string().optional() }),
-            execute: async () => use("crm_get_opportunity", () => {
+            execute: async () => callTool("crm_get_opportunity", () => {
               const result = readOpportunity(holder.state, user, now);
               return { state: result.state, data: result.data };
             }),
@@ -58,7 +58,7 @@ async function once(
           notes_get_call: tool({
             description: "Read Demo Notes for an opportunity.",
             inputSchema: z.object({ opportunityId: z.string().optional() }),
-            execute: async () => use("notes_get_call", () => {
+            execute: async () => callTool("notes_get_call", () => {
               const result = readNotes(holder.state, user, now);
               return { state: result.state, data: result.data };
             }),
@@ -70,7 +70,7 @@ async function once(
           pricing_get_options: tool({
             description: "Quote discount options from the headless pricing service. Prices are computed from the price book.",
             inputSchema: z.object({ discounts: z.array(z.number()).optional() }),
-            execute: async () => use("pricing_get_options", () => {
+            execute: async () => callTool("pricing_get_options", () => {
               const result = readPricing(holder.state, user, now);
               return { state: result.state, data: result.data };
             }),
@@ -82,7 +82,7 @@ async function once(
           build_approval_case: tool({
             description: "Summarize the discount case. Do not invent margin if it is redacted.",
             inputSchema: z.object({ requestedPct: z.number().optional() }),
-            execute: async () => use("build_approval_case", () => {
+            execute: async () => callTool("build_approval_case", () => {
               const result = readCase(holder.state, user, now);
               return { state: result.state, data: result.data };
             }),
@@ -97,7 +97,7 @@ async function once(
               pct: z.number(),
               rationale: z.string(),
             }),
-            execute: async ({ pct, rationale }) => use("propose_discount", () => {
+            execute: async ({ pct, rationale }) => callTool("propose_discount", () => {
               const result = proposeDiscount(holder.state, user, pct, rationale, now);
               return { state: result.state, data: { ok: result.ok, message: result.message, status: result.data?.status } };
             }),
@@ -109,7 +109,7 @@ async function once(
           propose_crm_update: tool({
             description: "Propose a CRM field diff after a discount decision. Does not write.",
             inputSchema: z.object({}),
-            execute: async () => use("propose_crm_update", () => {
+            execute: async () => callTool("propose_crm_update", () => {
               const result = proposeCrmUpdate(holder.state, user, now);
               return { state: result.state, data: { ok: result.ok, message: result.message } };
             }),
@@ -121,7 +121,7 @@ async function once(
           propose_email: tool({
             description: "Propose a follow-up email. It is not sent.",
             inputSchema: z.object({}),
-            execute: async () => use("propose_email", () => {
+            execute: async () => callTool("propose_email", () => {
               const result = proposeEmail(holder.state, user, now);
               return { state: result.state, data: { ok: result.ok, message: result.message } };
             }),
